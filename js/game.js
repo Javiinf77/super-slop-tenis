@@ -12,7 +12,8 @@ const KEYS = {
 };
 const BTN = new Set(['top', 'slice', 'flat', 'lob', 'drop']);
 const Input = {
-  held: {}, q: [{}, {}], pads: [], r1: [], two: false, dev: null, // dev: '' teclado, o la familia del mando en uso (clave de PADS)
+  phone: matchMedia('(pointer: coarse)').matches, // sus píxeles CSS son muy pequeños: la misma calidad pide más resolución
+  held: {}, q: [{}, {}], pads: [], r1: [], two: false, dev: null, // dev: '' teclado, 'touch' pantalla táctil, o la familia del mando en uso (clave de PADS)
   init() {
     addEventListener('keydown', e => {
       Snd.init(); if (e.target.tagName === 'INPUT' && e.target.type === 'text') return;
@@ -21,7 +22,34 @@ const Input = {
       if (['Escape', 'KeyP', 'Tab'].includes(e.code)) Game.pause(); if (['Space', 'Tab', 'ArrowUp', 'ArrowDown', 'Enter', 'Slash'].includes(e.code)) e.preventDefault();
     });
     addEventListener('keyup', e => { this.held[e.code] = false; }); addEventListener('blur', () => { this.held = {}; if (Game.playing) Game.pause(); });
-    addEventListener('pointerdown', () => Snd.init()); addEventListener('gamepaddisconnected', e => { delete this.pads[e.gamepad?.index]; if (!this.dev && !this.two) return; Game.pause(); this.dev = ''; UI.device('Mando desconectado'); });
+    this.touch(); addEventListener('pointerdown', () => Snd.init()); addEventListener('gamepaddisconnected', e => { delete this.pads[e.gamepad?.index]; if (this.dev === 'touch' || !this.dev && !this.two) return; Game.pause(); this.dev = ''; UI.device('Mando desconectado'); });
+  },
+  // ---------- Pantalla táctil: palanca que nace donde se apoya el pulgar izquierdo y botones a la derecha ----------
+  tc: { mx: 0, my: 0, run: false, v: { playEffect: async (_, o) => { navigator.vibrate?.(o.duration); } } },
+  touch() {
+    const pad = $('#pad'), st = $('#st'), T = this.tc, B = [...pad.querySelectorAll('[data-k]')], on = new Map(); let x0, y0, id = null; // on: dedo → botón que pisa
+    const put = (x, y) => { // hasta WALK la velocidad es proporcional; pasado RUNR, corre; más allá de MAXR la palanca sigue al dedo
+      const w = st.offsetWidth, WALK = w * .3, RUNR = w * .45, MAXR = w * .62; let dx = x - x0, dy = y - y0, d = Math.hypot(dx, dy); if (d > MAXR) { const k = 1 - MAXR / d; x0 += dx * k; y0 += dy * k; dx = x - x0; dy = y - y0; d = MAXR; }
+      const k = d < WALK * .2 ? 0 : 1 / Math.max(d, WALK); T.mx = dx * k; T.my = -dy * k; T.run = d > RUNR; st.className = T.run ? 'on run' : 'on'; st.style.left = x0 + 'px'; st.style.top = y0 + 'px'; st.firstChild.style.translate = `${dx}px ${dy}px`;
+    };
+    const free = () => { id = null; T.mx = T.my = 0; T.run = false; st.className = ''; st.style.left = st.style.top = st.firstChild.style.translate = ''; };
+    if (this.phone) { this.dev = 'touch'; document.body.classList.add('tc'); }
+    addEventListener('pointerdown', e => { if (e.pointerType !== 'touch') return; this.device('touch'); if (!Game.playing) return; if (Game.cfg.demo) UI.endDemo(); else if (Game.intro > 0) Game.pause(); }); // en la presentación, pausar es saltársela
+    pad.addEventListener('pointerdown', e => {
+      e.preventDefault(); if (!Game.playing) return; const x = e.clientX, y = e.clientY, hit = e.target.closest('[data-k]')?.dataset.k; if (hit === 'pause') return Game.pause();
+      if (x < innerWidth / 2 && !hit) { if (id === null) { id = e.pointerId; x0 = x; y0 = y; put(x, y); } return; }
+      let b, m = 1e9; for (const c of B) { if (c.dataset.k === 'pause') continue; const r = c.getBoundingClientRect(), d = Math.hypot(r.x + r.width / 2 - x, r.y + r.height / 2 - y) / r.width; if (d < m) { m = d; b = c; } } // sin mirar no se acierta de lleno: vale el más cercano
+      if (m < 1.5) { this.push(0, b.dataset.k); b.classList.add('on'); on.set(e.pointerId, b); }
+    });
+    addEventListener('pointermove', e => { if (e.pointerId === id) put(e.clientX, e.clientY); });
+    const up = e => { if (e.pointerId === id) free(); on.get(e.pointerId)?.classList.remove('on'); on.delete(e.pointerId); }; addEventListener('pointerup', up); addEventListener('pointercancel', up);
+    // el sonido, la pantalla completa y girar solo se permiten al levantar el dedo. En iPhone no hay pantalla completa: ahí, «Añadir a pantalla de inicio»
+    addEventListener('pointerup', e => {
+      if (e.pointerType !== 'touch') return; Snd.init(); if (!this.wake || this.wake.released) navigator.wakeLock?.request('screen').then(l => { this.wake = l; }, () => {});
+      if (!document.fullscreenElement && e.target.type !== 'text') document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).then(() => screen.orientation?.lock?.('landscape')).catch(() => {});
+    });
+    document.addEventListener('visibilitychange', () => { if (document.hidden && Game.playing) Game.pause(); }); // al cambiar de aplicación no siempre llega blur
+    matchMedia('(orientation: portrait)').addEventListener('change', e => { if (e.matches && this.dev === 'touch' && Game.playing) Game.pause(); });
   },
   maps() { return this.two ? KEYS.two : KEYS.one; },
   edge(code) { this.maps().forEach((m, i) => this.push(i, m[code])); },
@@ -51,8 +79,9 @@ const Input = {
       if (hit(0)) return UI.press(); if (hit(1) || (hit(8) || hit(9)) && UI.cur === 'pause') return UI.back();
       const d = Math.abs(x) > .5 ? [Math.sign(x), 0] : Math.abs(y) > .5 ? [0, -Math.sign(y)] : null; if (d && performance.now() > (this.nav || 0)) { UI.move(...d); this.nav = performance.now() + 190; } if (!d) this.nav = 0;
     });
+    if (this.dev === 'touch') this.pad[0] = this.tc;
   },
-  device(d) { if (this.dev === d || this.two && Game.playing) return; this.dev = d; UI.device(d ? `${PADS[d].n} detectado` : 'Teclado detectado'); },
+  device(d) { if (this.dev === d || this.two && Game.playing) return; this.dev = d; document.body.classList.toggle('tc', d === 'touch'); UI.device(d ? `${PADS[d].n} detectado` : 'Teclado detectado'); },
   read(i) {
     const h = {}, m = this.maps()[i]; for (const k in m) if (this.held[k]) h[m[k]] = true; const p = this.pad?.[i];
     let mx = (h.right || 0) - (h.left || 0), my = (h.up || 0) - (h.down || 0); if (mx && my) { mx *= .7071; my *= .7071; } if (p && !mx && !my) ({ mx, my } = p);
@@ -115,13 +144,13 @@ const Game = {
   init() {
     const r = this.r = new THREE.WebGLRenderer({ canvas: $('#c'), antialias: true, powerPreference: 'high-performance' }); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = 1.02;
     // empieza en la calidad que ya funcionó (un nivel mejor, por si aquel día el equipo iba cargado); con gráfica integrada, sin brillos
-    const gl = r.getContext(), ex = gl.getExtension('WEBGL_debug_renderer_info'), gpu = ex ? gl.getParameter(ex.UNMASKED_RENDERER_WEBGL) : ''; this.ad = { n: 0, t: 0, lv: Save.d.lv !== undefined ? Math.max(0, Save.d.lv - 1) : /intel|vega|radeon\(tm\) graphics|iris|uhd/i.test(gpu) ? 2 : 0 };
+    const gl = r.getContext(), ex = gl.getExtension('WEBGL_debug_renderer_info'), gpu = ex ? gl.getParameter(ex.UNMASKED_RENDERER_WEBGL) : ''; this.ad = { n: 0, t: 0, lv: Save.d.lv !== undefined ? Math.max(0, Save.d.lv - 1) : /intel|vega|radeon\(tm\) graphics|iris|uhd/i.test(gpu) || Input.phone ? 2 : 0 };
     fxTextures(); this.fx = new FX(); this.cams = [0, 1].map(() => { const c = new THREE.PerspectiveCamera(40, 1, .1, 1e4); c.look = V3(); return c; });
     this.size(); addEventListener('resize', () => this.size()); Input.init(); Object.assign(Snd.vol, Save.d.opt);
     this.loadCourt('exterior'); UI.show('title'); this.last = performance.now(); r.setAnimationLoop(t => this.frame(t));
   },
   size() {
-    const w = innerWidth, h = innerHeight, r = this.r, lv = this.ad?.lv || 0; r.setPixelRatio(Math.min(devicePixelRatio, Save.d.opt.hq ? 2 : 1, [2, 1.5, 1, .8, .65][lv])); r.setSize(w, h); if (this.comp) { this.comp.passes.forEach(q => q.dispose?.()); this.comp.dispose(); this.comp = null; } // el compositor no libera sus pasadas
+    const w = innerWidth, h = innerHeight, r = this.r, lv = this.ad?.lv || 0; r.setPixelRatio(Math.min(devicePixelRatio, Save.d.opt.hq ? 2 : 1, [2, 1.5, 1, .8, .65][lv] * (Input.phone ? 1.6 : 1))); r.setSize(w, h); if (this.comp) { this.comp.passes.forEach(q => q.dispose?.()); this.comp.dispose(); this.comp = null; } // el compositor no libera sus pasadas
     if (Save.d.opt.hq && !lv) { const pr = r.getPixelRatio(), t = new THREE.WebGLRenderTarget(w * pr, h * pr, { type: THREE.HalfFloatType, samples: 4 }), c = this.comp = new THREE.EffectComposer(r, t); this.rp = new THREE.RenderPass(null, null); c.addPass(this.rp); c.addPass(new THREE.UnrealBloomPass(new THREE.Vector2(w / 2, h / 2), .2, .7, .96)); c.addPass(new THREE.OutputPass()); }
     this.court?.quality(lv); this.fit();
   },
@@ -178,7 +207,7 @@ const Game = {
     if (raw <= 0 || raw > .2 || document.hidden) return; const A = this.ad; A.n++; A.t += raw; if (A.t < 1.6) return;
     const fps = A.n / A.t; A.n = A.t = 0; if (this.skipAd) { this.skipAd--; return; } if (A.cap) { if (fps > 34) A.cap = null; return; }
     // clavado en 30 aunque se dibuje menos: es el navegador ahorrando batería, no falta de potencia
-    if (A.was && Math.abs(fps - 30) < 1.5 && Math.abs(A.was.fps - 30) < 1.5) { A.cap = true; A.lv = Save.d.lv = A.was.lv; A.was = null; Save.save(); this.size(); this.skipAd = 1; UI.device('El navegador limita a 30 fps: enchufa el portátil'); return; }
+    if (A.was && Math.abs(fps - 30) < 1.5 && Math.abs(A.was.fps - 30) < 1.5) { A.cap = true; A.lv = Save.d.lv = A.was.lv; A.was = null; Save.save(); this.size(); this.skipAd = 1; UI.device('El navegador limita a 30 fps para ahorrar batería'); return; }
     A.was = fps < 52 ? { lv: A.lv, fps } : null;
     if (fps < 52 && A.lv < 4) { A.lv = Math.min(4, A.lv + (fps < 38 ? 2 : 1)); Save.d.lv = A.lv; Save.save(); this.size(); this.skipAd = 1; }
   },

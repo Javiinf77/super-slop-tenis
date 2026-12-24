@@ -163,8 +163,9 @@ const Net = {
   },
   late() { return !this.host && this.sync?.wait > .7; }, // el invitado lleva un rato sin saber del anfitrión
   pulse() {
-    const now = performance.now(); if (this.host) { for (const [k, g] of this.conns) if (now - g.t > 12000) this.gone(k); return; }
-    if (!this.role) return; if (now - this.heard > 12000) return this.fail('Se ha perdido la conexión con la sala.'); this.put(this.c, JSON.stringify({ t: 'p', x: now, ms: Math.round(this.ms) }));
+    const now = performance.now(), lim = Game.m ? 12000 : 30000; // en la sala hay más margen: desde el móvil se sale un momento a pasar el enlace
+    if (this.host) { for (const [k, g] of this.conns) if (now - g.t > lim) this.gone(k); return; }
+    if (!this.role) return; if (now - this.heard > lim) return this.fail('Se ha perdido la conexión con la sala.'); this.put(this.c, JSON.stringify({ t: 'p', x: now, ms: Math.round(this.ms) }));
   },
   leave() {
     if (this.host) this.send({ t: 'end' }); else if (this.role) this.put(this.c, JSON.stringify({ t: 'bye' })); const p = this.peer; this.peer = null; clearInterval(this.beat); clearTimeout(this.lim); setTimeout(() => p?.destroy(), 300);

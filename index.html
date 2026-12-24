@@ -2,7 +2,10 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Slop Tenis">
 <meta name="robots" content="noindex">
 <title>Super Slop Tenis</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='15' fill='%23d9ee2b'/><path d='M5 7c7 5 7 13 0 18M27 7c-7 5-7 13 0 18' fill='none' stroke='white' stroke-width='2.500'/></svg>">
@@ -12,7 +15,9 @@
 <canvas id="c"></canvas>
 <div id="hud" hidden></div>
 <div id="vs" hidden></div>
+<div id="pad" aria-hidden="true"><i id="st"><b></b></i><b data-k="lob">Globo<br>Dejada</b><b data-k="flat">Plano</b><b data-k="slice">Cortado</b><b data-k="top">Liftado</b><b data-k="dash">Salvada</b><b data-k="pause">❚❚</b></div>
 <main id="ui"></main>
+<div id="rot"><p>Pon el móvil en horizontal</p></div>
 <div id="dev" role="status"></div>
 <noscript>Este juego necesita JavaScript.</noscript>
 <script src="lib/three.js"></script>
