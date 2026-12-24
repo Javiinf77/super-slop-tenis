@@ -1,0 +1,10 @@
+assets/golpes.js es una obra derivada de Tennis-MoCap y se distribuye bajo la misma licencia:
+Creative Commons Attribution-ShareAlike 3.0 (CC BY-SA 3.0), https://creativecommons.org/licenses/by-sa/3.0/
+
+Fuente: https://github.com/jdpulgarin/Tennis-MoCap
+Pulgarin-Giraldo J.D., Alvarez-Meza A.M., Melo-Betancourt L.G., Ramos-Bermudez S., Castellanos-Dominguez G.
+"A Similarity Indicator for Differentiating Kinematic Performance Between Qualified Tennis Players". LNCS 10125, pp. 309-317, 2017.
+https://doi.org/10.1007/978-3-319-52277-7_38
+
+Cambios: se han elegido ocho capturas (derecha, reves, voleas, saque y remate de tres jugadores), promediado los golpes mas
+parecidos entre si, girado hacia la red, reducido a 50 imagenes por segundo y convertido a giros por articulacion.
