@@ -15,9 +15,10 @@ class Rig {
     this.rest = M.bones.map(([n, p]) => p < 0 ? at[n].clone() : at[n].clone().sub(at[M.bones[p][0]])); B.forEach((b, i) => { const p = M.bones[i][1]; b.position.copy(this.rest[i]); if (p >= 0) B[p].add(b); });
     const ms = M.img.map(im => { const t = new THREE.Texture(im); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true; return mat(0xffffff, { map: t, alphaTest: .4, side: 2, roughness: .75, rim: .3 }); });
     const m = this.mesh = new THREE.SkinnedMesh(M.geo, ms); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; M.bones.forEach(([, p], i) => { if (p < 0) m.add(B[i]); });
-    m.bind(new THREE.Skeleton(B, M.bones.map(([n]) => new THREE.Matrix4().makeTranslation(-at[n].x, -at[n].y, -at[n].z))), new THREE.Matrix4()); m.scale.setScalar(k);
+    m.bind(new THREE.Skeleton(B, M.bones.map(([n, , , , , ...f]) => f.length ? new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion(...f)).multiply(new THREE.Matrix4().makeTranslation(-f[4], -f[5], -f[6])) : new THREE.Matrix4().makeTranslation(-at[n].x, -at[n].y, -at[n].z))), new THREE.Matrix4()); m.scale.setScalar(k);
+    // (f: los brazos de los modelos de convertir_dae.js vienen en A: giro que los pone en T y dónde estaba el hueso)
     // lo que cuelga (colas, pelo, faldones, capa) no lo mueve ninguna pose: tiende a caer recto
-    this.loose = new Set(M.bones.map(([n]) => n).filter(n => n >= 4 && n <= 7 || n >= 71 && n <= 74 || n >= 80 && n <= 90)); this.finger = n => n >= 23 && n <= 30 ? 1 : n >= 37 && n <= 44 ? -1 : 0;
+    this.loose = new Set(M.bones.map(([n]) => n).filter(n => n >= 4 && n <= 7 || n >= 71 && n <= 74 || n >= 80 && n <= 90 || n >= 100 && n < 150)); this.finger = n => n >= 23 && n <= 30 ? 1 : n >= 37 && n <= 44 ? -1 : 0;
     this.len = (a, b) => at[a].distanceTo(at[b]) * k; this.palm = this.len(21, 25) * .75; this.mw = 0; this.g = null;
   }
   // rotación que lleva el hueso a→b a la dirección d partiendo del marco q0, con el mínimo giro
@@ -59,7 +60,7 @@ class Rig {
     const sway = new THREE.Quaternion().setFromEuler(new THREE.Euler(clamp(vf * .06, -.2, .5), 0, clamp(vs * .05, -.35, .35)));
     this.M.bones.forEach(([n, p], i) => {
       const P = p < 0 ? QI : this.q[p], q = this.q[i], fi = this.finger(n);
-      if (Q[n]) q.copy(Q[n]); else if (fi) q.copy(P).multiply(new THREE.Quaternion().setFromAxisAngle(ZF, fi * (fi === -arm ? 1.25 - .9 * dn : .35))); else if (this.loose.has(n)) q.copy(P).slerp(sway, .35); else q.copy(P);
+      if (Q[n]) q.copy(Q[n]); else if (fi) q.copy(P).multiply(new THREE.Quaternion().setFromAxisAngle(ZF, fi * (fi === -arm ? 1.25 - .9 * dn : .35))); else if (this.loose.has(n)) q.copy(P).slerp(sway, .35); else if (n >= 150) q.copy(Q[n < 170 ? 9 : 13]).slerp(Q[n < 170 ? 10 : 14], .5); /* bajo delantero de faldas y capas largas */ else q.copy(P);
       this.b[i].quaternion.copy(P).invert().multiply(q); if (n === 2) this.b[i].position.copy(piv).divideScalar(k).sub(p < 0 ? V3() : this.at[this.M.bones[p][0]]);
     });
     return { grip, free, rq, neck: chest.add(D(17, 46, tq)) };
