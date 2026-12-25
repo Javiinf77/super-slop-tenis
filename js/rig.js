@@ -25,8 +25,8 @@ class Rig {
   // s: lo que ya ha calculado Character.pose, en coordenadas del cuerpo. mo: golpe capturado { k, t, fast, ball, cw }
   pose({ c, hip, hq, tq, nq, A, R, A2, L, rq, feet, fq, arm, vs, vf, hw, mo, dt, rLen }) {
     const k = this.k, at = this.at, Q = {}, leg = (at[9].y - at[11].y) * k / .52, piv = V3(hip.x * this.r, at[2].y * k + c.hy * leg, hip.z * this.r), D = (a, b, q) => at[b].clone().sub(at[a]).multiplyScalar(k).applyQuaternion(q), mix = (a, b, w) => a.clone().slerp(b, w), E = V3();
-    this.follow(mo, dt); const w = this.mw, g = this.g, wl = w * (1 - smooth(.8, 2.6, Math.hypot(vs, vf))), F = w ? this.fk(g) : null; // wl: corriendo mandan las piernas de correr
-    if (w) { hq = mix(hq, g.q[0], w * .45 + wl * .55); tq = mix(tq, g.q[1], w); nq = mix(nq, g.q[2], w * .5); rq = mix(rq, g.q[6].clone().multiply(this.grip), w); piv.lerp(F.piv, wl);
+    this.follow(mo, dt); const w = this.mw, g = this.g, dn = this.dn = w && GOLPES[this.mk].len ? w : 0, wl = w * (1 - smooth(.8, 2.6, Math.hypot(vs, vf))), F = w ? this.fk(g) : null; // wl: corriendo mandan las piernas de correr
+    if (w) { hq = mix(hq, g.q[0], w * .45 + wl * .55); tq = mix(tq, g.q[1], w); nq = mix(nq, g.q[2], dn || w * .5); rq = mix(rq, g.q[6].clone().multiply(this.grip), w); piv.lerp(F.piv, wl);
       // en las capturas la raqueta llega a apuntar hacia el codo, y la muñeca no da para tanto: como mucho 100° con el antebrazo
       const d = V3(0, 1, 0).applyQuaternion(rq), fa = V3(arm, 0, 0).applyQuaternion(g.q[arm < 0 ? 5 : 9]), a = d.angleTo(fa) - 1.75; if (a > 0) rq = new THREE.Quaternion().setFromAxisAngle(d.cross(fa).normalize(), a * w).multiply(rq); }
     const dir = V3(0, 1, 0).applyQuaternion(rq), T0 = mo?.ball ? mo.ball.clone().addScaledVector(dir, -rLen) : R, push = V3(), rest = V3(); // T0: dónde tiene que estar la mano en el impacto
@@ -45,17 +45,21 @@ class Rig {
     // brazos: arm = lado de la raqueta (-1 derecha del personaje). Primero el de la raqueta: en el revés la otra mano va detrás de ella
     let grip = null, free = null; for (const [u, x, j] of arm < 0 ? [[19, -1, 4], [33, 1, 8]] : [[33, 1, 8], [19, -1, 4]]) {
       const hit = x === arm, f = u + 1, e = u + 2, sh = sho(u), T = (hit ? R : L).clone().sub(hit ? A : A2).multiplyScalar(this.r).add(sh), l1 = this.len(u, f), l2 = this.len(f, e), pole = V3(x * .55, -.8, -.42); let hand = null;
-      if (w) { const el = V3(x * l1, 0, 0).applyQuaternion(g.q[j]), wr = V3(x * l2, 0, 0).applyQuaternion(g.q[j + 1]).add(el); pole.normalize().lerp(el.clone().addScaledVector(wr, -.5).normalize(), w); T.lerp(wr.add(sh).add(hit ? V3().copy(dir).multiplyScalar(.02).add(rest) : V3()), w); }
+      if (w) { const el = V3(x * l1, 0, 0).applyQuaternion(g.q[j]), wr = V3(x * l2, 0, 0).applyQuaternion(g.q[j + 1]).add(el); pole.normalize().lerp(el.clone().addScaledVector(wr, -.5).normalize(), w); T.lerp(wr.add(sh).add(hit && !dn ? V3().copy(dir).multiplyScalar(.02).add(rest) : V3()), w); }
       if (hit) T.lerp(T0, hw); else if (w && GOLPES[this.mk].two) T.lerp(grip.clone().addScaledVector(dir, .1 * this.r), w * this.g.two);
       let t = T.clone();
-      if (hit) for (let z = 0; z < 3; z++) { ik(sh, t, l1, l2, pole, E); hand = this.hand(dir, t.clone().sub(E).normalize(), x); t = T.clone().sub(V3(x * this.palm, -.035, 0).applyQuaternion(hand)); } // la mano mueve el antebrazo y el antebrazo la mano: tres vueltas y encajan
-      ik(sh, t, l1, l2, pole, E); Q[u] = this.aim(w ? mix(tq, g.q[j], w) : tq, u, f, E.clone().sub(sh)); Q[f] = this.aim(w ? mix(Q[u], g.q[j + 1], w) : Q[u], f, e, t.clone().sub(E)); Q[e] = hand || (w ? mix(Q[f], g.q[j + 2], w * .7) : Q[f]); if (hit) grip = t.add(V3(x * this.palm, -.035, 0).applyQuaternion(hand)); else free = t;
+      if (hit) for (let z = 0; z < 3; z++) { ik(sh, t, l1, l2, pole, E); hand = this.hand(dir, t.clone().sub(E).normalize(), x); t = T.clone().sub(V3(x * this.palm, -.035, 0).applyQuaternion(hand).multiplyScalar(1 - dn)); } // la mano mueve el antebrazo y el antebrazo la mano: tres vueltas y encajan
+      ik(sh, t, l1, l2, pole, E); Q[u] = this.aim(w ? mix(tq, g.q[j], w) : tq, u, f, E.clone().sub(sh)); Q[f] = this.aim(w ? mix(Q[u], g.q[j + 1], w) : Q[u], f, e, t.clone().sub(E)); if (hand && dn) hand.slerp(mix(Q[f], g.q[j + 2], .7), dn); /* bailando no hay raqueta: la mano, como la otra */ Q[e] = hand || (w ? mix(Q[f], g.q[j + 2], w * .7) : Q[f]); if (hit) grip = t.add(V3(x * this.palm, -.035, 0).applyQuaternion(hand)); else free = t;
+      if (hit) { // el giro de la mano sobre el eje del brazo no cabe en la muñeca: se reparte con el codo y el hombro, como en un brazo de verdad
+        const roll = (n, m, k) => { const ax = this.at[m].clone().sub(this.at[n]).normalize(), q = Q[f].clone().invert().multiply(hand); let r = 2 * Math.atan2(ax.x * q.x + ax.y * q.y + ax.z * q.z, q.w); if (n === f) { r -= Math.round((r - (this.tw || 0)) / 6.28318) * 6.28318; if (Math.abs(r) > 4) r -= Math.sign(r) * 6.28318; this.tw = r; } else r = this.tw; return new THREE.Quaternion().setFromAxisAngle(ax, r * k); };
+        const a = roll(f, e, .62), b = roll(u, f, .28); Q[f].multiply(a); Q[u].multiply(b);
+      }
     }
     // de rotaciones en el cuerpo a rotaciones locales, de padre a hijo
     const sway = new THREE.Quaternion().setFromEuler(new THREE.Euler(clamp(vf * .06, -.2, .5), 0, clamp(vs * .05, -.35, .35)));
     this.M.bones.forEach(([n, p], i) => {
       const P = p < 0 ? QI : this.q[p], q = this.q[i], fi = this.finger(n);
-      if (Q[n]) q.copy(Q[n]); else if (fi) q.copy(P).multiply(new THREE.Quaternion().setFromAxisAngle(ZF, fi * (fi === -arm ? 1.25 : .35))); else if (this.loose.has(n)) q.copy(P).slerp(sway, .35); else q.copy(P);
+      if (Q[n]) q.copy(Q[n]); else if (fi) q.copy(P).multiply(new THREE.Quaternion().setFromAxisAngle(ZF, fi * (fi === -arm ? 1.25 - .9 * dn : .35))); else if (this.loose.has(n)) q.copy(P).slerp(sway, .35); else q.copy(P);
       this.b[i].quaternion.copy(P).invert().multiply(q); if (n === 2) this.b[i].position.copy(piv).divideScalar(k).sub(p < 0 ? V3() : this.at[this.M.bones[p][0]]);
     });
     return { grip, free, rq, neck: chest.add(D(17, 46, tq)) };

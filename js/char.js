@@ -373,11 +373,14 @@ const SW = {
   smash:  [[-1, .32, .3, -.16, -.1, .75, -.6, .85, -.18, -.12, .6, .24], [-.4, .28, .42, -.18, .1, -.75, -.65, .55, -.16, -.16, .42, .24], [0, .15, .62, .18, .05, .98, .2, -.15, .16, -.22, .05, .14], [.45, -.02, .1, .44, -.2, -.3, .95, -.55, .42, -.2, -.05, .05], [1, -.24, -.22, .26, -.5, -.75, .1, -.7, .34, -.22, -.05, 0]],
 };
 SW.serve = SW.smash;
+// saque de bádminton, de revés y por debajo de la cintura
+SW.bserve = [[-1, .06, -.04, .3, -.5, -.75, .3, -.15, .12, -.04, .02, .42], [0, .06, -.02, .36, -.4, -.75, .45, -.1, .12, -.12, .04, .4], [1, .12, .1, .42, -.15, -.1, .95, 0, .1, -.16, .02, .34]];
 // golpe capturado que corresponde a cada uno: el cortado y la dejada usan la volea, que es el mismo gesto corto de arriba abajo
-const CLIP = { topF: 'D', lobF: 'D', flatF: 'DF', sliceF: 'VD', dropF: 'VD', topB: 'R', lobB: 'R', flatB: 'RF', sliceB: 'VR', dropB: 'VR', smash: 'M', serve: 'S' };
+// Donde hay varias capturas, cada personaje usa siempre la misma: es su técnica. clear, cut y kill son los tres golpes altos del bádminton
+const CLIP = { topF: ['D', 'D2'], lobF: ['D', 'D2'], flatF: ['DF', 'D3'], sliceF: ['VD', 'VD2'], dropF: ['VD', 'VD2'], topB: ['R', 'R3'], lobB: ['R', 'R3'], flatB: ['RF', 'R2'], sliceB: ['VR', 'VR2'], dropB: ['VR', 'VR2'], smash: ['M', 'M3'], serve: ['S', 'S4'], clear: ['M5'], cut: ['M2'], kill: ['M3', 'M'] };
 const sampleSW = (K, u) => { u = clamp(u, -1, 1); let i = 0; while (i < K.length - 2 && u > K[i + 1][0]) i++; const a = K[i], b = K[i + 1]; let t = (u - a[0]) / (b[0] - a[0]); t = t * t * (3 - 2 * t) * .5 + t * .5; return a.map((v, j) => lerp(v, b[j], t)); };
 
-const P0 = { hx: 0, hy: 0, hz: 0, ty: 0, tp: .06, tr: 0, ny: 0, np: 0, rs: .2, ry: -.14, rz: .3, ds: -.25, dy: .8, dz: .5, ls: -.06, ly: -.06, lz: .36, fls: -.13, fly: 0, flz: .02, frs: .13, fry: 0, frz: -.02, yaw: 0, up: 0, spin: 0, roll: 0, sq: 0 };
+const P0 = { hx: 0, hy: 0, hz: 0, ty: 0, tp: .06, tr: 0, ny: 0, np: 0, rs: .2, ry: -.14, rz: .3, ds: -.25, dy: .8, dz: .5, ls: -.06, ly: -.06, lz: .36, fls: -.13, fly: 0, flz: .02, frs: .13, fry: 0, frz: -.02, yaw: 0, up: 0, spin: 0, roll: 0, pit: 0, tw: 0, sq: 0 }; // roll y pit tumban el cuerpo de lado y hacia delante; tw lo hace rodar sobre sí mismo
 const PK = Object.keys(P0);
 
 class Character {
@@ -407,7 +410,7 @@ class Character {
     mesh(new THREE.TorusGeometry(.044, .016, 8, 20), mat(sh2), 0, 0, 0, this.hands[0]).visible = false;
     const sc = mat(PAL.cloth[L.shoe], { roughness: .5 }), so = mat(0xf4f4f4); this.feet = [0, 1].map(() => { const g = new THREE.Group(); B.add(g); const u = mesh(deform(new THREE.SphereGeometry(1, 24, 18), v => { v.y = Math.max(v.y, -.35); v.multiply(V3(.078, .082, .128)); if (v.z > .02) v.y *= 1 - (v.z - .02) * 3; }), sc, 0, .035, .035, g); void u; mesh(deform(new THREE.CylinderGeometry(1, 1, .03, 28), v => { v.x *= .08; v.z = v.z * .132 + .035; }), so, 0, .008, 0, g); return g; });
     this.head = buildHead(L); this.neck = new THREE.Group(); this.neck.add(this.head); B.add(this.neck); this.head.position.y = .27;
-    this.c = { ...P0 }; this.ph = Math.random() * 6; this.t = Math.random() * 10; this.blink = 2; this.mood = null; this.moodT = 0; this.W = W; this.sway = 0; this.sk = this.sv = 0; // muelle de estirar y aplastar
+    this.c = { ...P0 }; this.ph = Math.random() * 6; this.t = Math.random() * 10; this.blink = 2; this.mood = null; this.moodT = 0; this.W = W; this.sty = [...(L.model || 'x')].reduce((a, l) => a * 31 + l.charCodeAt() >>> 0, 7) >>> 3; this.mt = 0; this.sway = 0; this.sk = this.sv = 0; // muelle de estirar y aplastar
     this.padel = o.padel;
     if (L.model) { for (const o of B.children) o.visible = false; this.rig = new Rig(L.model); B.add(this.rig.mesh); this.top = this.rig.top * S; } // el muñeco sigue calculando la pose, pero se ve el modelo
     this.setRacket(o.rk || rkFix({ c1: L.racket, st: 10, gr: 12 })); this.root.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) m.fog = false; });
@@ -416,7 +419,7 @@ class Character {
   dispose() { this.rig?.mesh.skeleton.dispose(); dropTree(this.root); }
   // la raqueta crece y encoge con el personaje, pero menos que él: ni la de Broly es una pala de remo ni la de Pan un matamoscas
   setRacket(rk) {
-    const vis = this.racket?.visible ?? true; if (this.racket) dropTree(this.racket); const R = this.racket = buildRacket(rk, this.padel), k = this.rig ? 1 + (this.rig.r / 1.43 - 1) * .8 : 1; R.scale.setScalar(k); R.visible = vis; this.body.add(R);
+    const vis = this.racket?.visible ?? true; if (this.racket) dropTree(this.racket); const R = this.racket = buildRacket(rk, this.padel), k = this.rig ? 1 + (this.rig.r / 1.43 - 1) * .8 : 1; R.scale.setScalar(this.rk = k); R.visible = vis; this.body.add(R);
     R.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) m.fog = false; }); this.rMid = R.userData.mid; this.rLen = this.rMid * k; if (this.rig) { this.rig.rLen = this.rLen; this.rig.tips = null; }
   }
 
@@ -439,25 +442,28 @@ class Character {
       this.feet[i].position.set(f.x, f.y - .07, f.z); this.feet[i].rotation.set(clamp(y * 2.6, 0, 1.1), s * h * .22, 0);
     }
     const mo = this.mo; if (mo?.at) { const b = mo.at, sy = S * (1 + clamp(this.sk, -.2, .24)); mo.ball = V3((b.x - b.px) * b.dir / S, (b.y - c.up) / sy, (b.z - b.pz) * b.dir / S).applyAxisAngle(V3(0, 1, 0), -c.yaw * h); } // la bola vista desde el cuerpo
-    if (this.rig) { const r = this.rig.pose({ c, hip, hq: this.hips.quaternion, tq: q, nq: this.neck.quaternion, A, R, A2, L: Lh, rq: this.racket.quaternion, rLen: this.rLen, mo, dt: this.dt, feet: this.feet.map(f => f.position), fq: this.feet.map(f => f.quaternion), arm: h, vs: this.vs || 0, vf: this.vf || 0, hw: this.hw || 0 }); this.racket.position.copy(r.grip); this.racket.quaternion.copy(r.rq); this.hands[1].position.copy(r.free); this.neck.position.copy(r.neck); }
+    if (this.rig) { const r = this.rig.pose({ c, hip, hq: this.hips.quaternion, tq: q, nq: this.neck.quaternion, A, R, A2, L: Lh, rq: this.racket.quaternion, rLen: this.rLen, mo, dt: this.dt, feet: this.feet.map(f => f.position), fq: this.feet.map(f => f.quaternion), arm: h, vs: this.vs || 0, vf: this.vf || 0, hw: this.hw || 0 }); this.racket.position.copy(r.grip); this.racket.quaternion.copy(r.rq); this.hands[1].position.copy(r.free); this.neck.position.copy(r.neck); this.racket.scale.setScalar(this.rk * Math.max(.001, 1 - this.rig.dn)); } // la raqueta se guarda mientras baila
     const sk = clamp(this.sk, -.2, .24); B.scale.set(S * (1 - sk * .55), S * (1 + sk), S * (1 - sk * .55));
     B.position.y = c.up; B.rotation.set(0, c.yaw * h + c.spin, 0, 'YXZ'); this.root.rotation.order = 'YXZ';
     const mid = .75 * S; // giros en el aire alrededor del centro del cuerpo
     B.rotation.z = c.roll * h; if (B.rotation.z) { B.position.y += mid * (1 - Math.cos(B.rotation.z)); const l = Math.sin(B.rotation.z) * mid, a = B.rotation.y; B.position.x = l * Math.cos(a); B.position.z = -l * Math.sin(a); } else B.position.x = B.position.z = 0;
+    if (c.pit > .001) { const a = B.rotation.y, l = -Math.sin(c.pit) * mid; B.rotation.x = c.pit; B.position.y += mid * (1 - Math.cos(c.pit)); B.position.x += l * Math.sin(a); B.position.z += l * Math.cos(a); }
+    if (c.tw) B.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(V3(0, 1, 0), c.tw));
   }
   kick(v) { this.sv += v; }
   setMood(m, t = 1.5) { this.mood = m; this.moodT = t; }
 
   // elige el golpe capturado y en qué instante va: preparación desde que se pulsa, brazo hacia delante justo antes del impacto y terminación a velocidad real
+  clip(shot) { const L = CLIP[shot]; return L[this.sty % L.length]; }
   capture(s, shot, since, A) {
-    const k = CLIP[shot], G = GOLPES[k], serve = shot === 'serve', mo = this.mo = { k, fast: true }; let b = null;
+    const k = this.clip(shot), G = GOLPES[k], serve = shot === 'serve', mo = this.mo = { k, fast: true }; let b = null;
     if (since !== null) { mo.t = serve ? (since < .05 ? lerp(-.1, 0, since / .05) : since - .05) : since; b = serve ? { x: s.x - s.dir * .25, y: 2.65, z: s.z + s.dir * .3 } : A.at; mo.cw = smooth(.24, .03, since) * (serve ? smooth(0, .05, since) : 1); }
     else { const c = s.ct, tt = c ? c.t - s.now : 9; if (tt < .26) { mo.t = G.apex * tt / .26; b = c; mo.cw = smooth(.24, 0, tt); } else { mo.t = lerp(Math.max(.02 - G.pre, G.apex - .45), G.apex, smooth(0, .34, s.now - (s.q.t0 ?? 0))); mo.fast = false; } }
     if (b && mo.cw) mo.at = { x: b.x, y: b.y, z: b.z, px: s.x, pz: s.z, dir: s.dir };
   }
   // s: { mode, vs, vf (velocidad local lado/frente), now, ct, q, anim, st, stT, ball (V3 mundo), scale }
   update(dt, s) {
-    this.t += dt; this.dt = dt; this.mo = null; const t = this.t, h = -this.hand, T = { ...P0 }; let rate = 14, armRate = 14, look = null;
+    this.t += dt; this.dt = dt; this.mo = null; this.mt = s.mode === this.lm ? this.mt + dt : 0; this.lm = s.mode; const bad = s.sport === 'bad', t = this.t, h = -this.hand, T = { ...P0 }; let rate = 14, armRate = 14, look = null;
     const vs = (s.vs || 0) * this.hand, vf = s.vf || 0, spd = Math.hypot(vs, vf), run = clamp(spd / 5, 0, 1), spr = clamp((spd - 5.5) / 3, 0, 1); this.vs = vs * h; this.vf = vf;
     // --- base: posición de espera y carrera ---
     const br = Math.sin(t * 2.6); T.hy = -.055 + br * .008; T.ry += br * .008; T.ly += br * .008; T.np = -.05;
@@ -467,36 +473,50 @@ class Character {
       T.hy = -.07 + Math.abs(Math.cos(a)) * .085 * run; T.tp = .08 + (.24 * run + .16 * spr) * Math.max(0, df) + .1 * spr - .08 * Math.max(0, -df); T.tr = -ds * (.2 * run + .14 * spr);
       if (!s.q && s.mode !== 'swing') { T.yaw = clamp(Math.atan2(ds, Math.max(.35, df + .35)), -1.05, 1.05) * run * (df < -.5 ? .4 : 1); T.ny = -T.yaw * .85; T.rs = .27; T.ry = -.1; T.rz = .12 + L2 * .2 * run; T.ds = .15; T.dy = .75; T.dz = .55; T.ls = -.27; T.ly = -.12; T.lz = .1 + L1 * .24 * run; }
     }
+    if (s.hop < .3 && spd < 3 && !s.q) { const k = Math.sin(s.hop / .3 * Math.PI); T.up = k * .09; T.fls -= .07; T.frs += .07; T.hy -= .05 + (s.hop > .2 ? .06 : 0); T.rs = .16; T.rz = .36; } // caer con los pies abiertos justo cuando golpea el rival, listo para salir a cualquier lado
     // --- golpeo ---
     const A = s.anim, since = A && A.hitT !== undefined ? s.now - A.hitT : 9, swinging = since < .5;
     if (s.q || swinging) {
       let k, u, fh = true, cy = 1, bx = null;
       if (swinging) { k = A.k; fh = A.fh !== false; u = since / .26; cy = A.y || 1; } else {
-        k = s.q.shot; const c = s.ct; if (c) { fh = c.dx * -s.dir * this.hand >= -.12; cy = c.y; const tt = c.t - s.now; u = -clamp(tt / .2, 0, 1); if (cy > 1.9 && k !== 'lob' && k !== 'drop') k = 'smash'; if (tt < .1) bx = c; } else { fh = this.lastFh ?? true; u = -1; }
+        k = s.q.shot; const c = s.ct; if (bad && !c && s.ball?.y > 1.5) cy = 2.4; if (c) { fh = c.dx * -s.dir * this.hand >= -.12; cy = c.y; const tt = c.t - s.now; u = -clamp(tt / .2, 0, 1); if (cy > 1.9 && k !== 'lob' && k !== 'drop' && !bad) k = 'smash'; if (tt < .1) bx = c; } else { fh = this.lastFh ?? true; u = -1; }
       }
-      this.lastFh = fh; if (this.rig) this.capture(s, k + (k === 'smash' || k === 'serve' ? '' : fh ? 'F' : 'B'), swinging ? since : null, A);
+      let name = k + (k === 'smash' || k === 'serve' ? '' : fh ? 'F' : 'B'); const over = bad && k !== 'bserve' && cy > 1.55, under = bad && !over && k !== 'bserve' && cy < .95;
+      if (over) { name = k === 'smash' || k === 'flat' ? 'kill' : k === 'slice' || k === 'drop' ? 'cut' : 'clear'; k = 'smash'; } else if (under) k = 'slice';
+      this.lastFh = fh; if (this.rig && !under && k !== 'bserve') this.capture(s, name, swinging ? since : null, A);
       const K = SW[k] || SW[k + (fh ? 'F' : 'B')], v = sampleSW(K, u);
       [, T.rs, T.ry, T.rz, T.ds, T.dy, T.dz, T.ty, T.tp, T.ls, T.ly, T.lz] = v; T.ny = -T.ty * .75; armRate = u > -.98 ? 46 : 16; rate = 20;
       const low = clamp((1.15 - cy) * .16, 0, .17); T.hy -= .03 + low; if (k === 'smash') T.np = u < 0 ? -.5 : .1;
       if (spd < 1.5) { const w = fh ? 1 : -1; T.fls = -.18; T.frs = .18; T.flz = w > 0 ? .14 : -.1; T.frz = w > 0 ? -.12 : .16; T.hz = lerp(-.05, .07, clamp(u + 1, 0, 1)); if (!swinging) { T.hy += Math.sin(t * 9) * .006; } }
+      if (under && (bx || swinging || s.ct && s.ct.t - s.now < .28)) { const w = swinging ? 1 - smooth(.18, .4, since) : 1, q = fh ? 1 : -1; T.hy -= .17 * w; T.tp += .26 * w; if (q > 0) { T.frs = .2; T.frz = .44 * w; T.fls = -.14; T.flz = -.34 * w; } else { T.fls = -.2; T.flz = .44 * w; T.frs = .14; T.frz = -.34 * w; } } // zancada de esgrima para el volante bajo
       this.hw = 0; if (bx || since < .07) { // lleva la raqueta a la bola en el instante del impacto
         const b = bx || A.at; if (b) { const w = this.hw = bx ? smooth(.1, 0, bx.t - s.now) : smooth(.07, .02, since), S = this.S, d = V3(T.ds, T.dy, T.dz).normalize(), px = (b.x - s.x) * -s.dir * this.hand / S, pz = (b.z - s.z) * s.dir / S, py = (b.y - (s.up || 0)) / S; const chestY = .57 + T.hy + .33; T.rs = lerp(T.rs, clamp(px - d.x * this.rLen, -.55, .6), w); T.ry = lerp(T.ry, clamp(py - d.y * this.rLen - chestY, -.45, .65), w); T.rz = lerp(T.rz, clamp(pz - d.z * this.rLen, -.2, .5), w); } }
-      const top = cy - 2.15; if (k === 'smash' && A?.k !== 'serve' && top > -.1) { const q = swinging ? 1 - since / .32 : s.ct ? 1 - (s.ct.t - s.now) / .3 : 0; T.up = clamp(q, 0, 1) ** .6 * (.15 + Math.max(0, top)); T.fry = T.up > .1 ? .16 : 0; T.frz = -.18; }
+      const top = cy - 2.15; if (k === 'smash' && A?.k !== 'serve' && top > (bad ? .2 : -.1)) { const q = swinging ? 1 - since / .32 : s.ct ? 1 - (s.ct.t - s.now) / .3 : 0; T.up = clamp(q, 0, 1) ** .6 * (bad ? top - .1 : .15 + Math.max(0, top)); T.fry = T.up > .1 ? .16 : 0; T.frz = -.18; }
     }
     if (s.q && s.q.c > .95 && !swinging) T.hx += Math.sin(t * 70) * .012; // tiembla de potencia
     // --- estados especiales ---
-    if (s.mode === 'ready') { T.tp = .22; T.hy = -.1 + Math.abs(Math.sin(t * 5)) * .025; T.fls = -.19; T.frs = .19; T.tr = Math.sin(t * 2.5) * .06; T.hx = Math.sin(t * 2.5) * .035; }
+    if (s.mode === 'ready') { T.tp = .22; T.hy = -.1 + Math.abs(Math.sin(t * 5)) * .025; T.fls = -.19; T.frs = .19; T.tr = Math.sin(t * 2.5) * .06; T.hx = Math.sin(t * 2.5) * .035; const v = this.sty % 3;
+      if (v === 1) { const a = Math.sin(t * 9); T.fly = Math.max(0, a) * .09; T.fry = Math.max(0, -a) * .09; T.hx = a * .03; T.tr = 0; } // baila sobre los pies
+      if (v === 2) { const a = t * 5; T.rs = .1; T.ry = -.1; T.rz = .38; T.ds = Math.sin(a) * .35; T.dy = .85; T.dz = .4 + Math.cos(a) * .2; T.ls = -.02; T.ly = -.12; T.lz = .4; } } // hace girar la raqueta entre las manos
     if (s.mode === 'toss') { const u = clamp(s.stT / .5, 0, 1), v = sampleSW(SW.smash, -1); [, T.rs, T.ry, T.rz, T.ds, T.dy, T.dz, T.ty, T.tp] = v; T.ls = -.08; T.ly = lerp(-.2, .55, smooth(0, .5, u)); T.lz = .3; T.np = -.5 * u; T.hy = -.09; T.flz = .12; T.frz = -.14; armRate = 18; if (s.padel) { [, T.rs, T.ry, T.rz, T.ds, T.dy, T.dz, T.ty, T.tp] = sampleSW(SW.sliceF, -1); T.ly = lerp(.05, -.2, u); T.np = .15; } }
-    if (s.mode === 'serveIdle') { const b = Math.abs(Math.sin(t * 4)); T.ls = -.1; T.ly = -.1 - b * .1; T.lz = .36; T.tp = .16; T.np = .2; T.ty = .25; T.rs = .3; T.rz = .12; }
-    if (this.rig && s.mode === 'toss') this.mo = s.padel ? { k: 'VD', t: GOLPES.VD.apex } : { k: 'S', t: lerp(-1.05, -.1, clamp(s.stT / .518, 0, 1)), fast: true }; // .518 s: lo que tarda la bola en llegar arriba
-    if (this.rig && s.mode === 'serveIdle' && !s.padel) this.mo = { k: 'S', t: -1.05 };
-    this.c.spin = T.spin = 0;
+    if (s.mode === 'serveIdle') { const b = Math.cos((s.bt || 0) * Math.PI) ** 2; T.ls = -.2; T.ly = lerp(-.34, -.2, b); T.lz = .32; T.tp = .3; T.hy = -.09; T.ty = .2; T.rs = .3; T.ry = -.2; T.rz = .14; T.ds = .35; T.dy = .3; T.dz = .85; T.flz = .1; T.frz = -.1; rate = armRate = 18; } // bota la bola antes de sacar
+    if (bad && (s.mode === 'serveIdle' || s.mode === 'toss')) { [, T.rs, T.ry, T.rz, T.ds, T.dy, T.dz, T.ty, T.tp, T.ls, T.ly, T.lz] = sampleSW(SW.bserve, s.mode === 'toss' ? lerp(-1, -.35, clamp(s.stT / .4, 0, 1)) : -1); T.hy = -.06; T.flz = -.1; T.frz = .14; T.np = .12; }
+    if (this.rig && s.mode === 'toss' && !bad) this.mo = s.padel ? { k: 'VD', t: GOLPES.VD.apex } : { k: this.clip('serve'), t: lerp(-1.05, -.1, clamp(s.stT / .518, 0, 1)), fast: true }; // .518 s: lo que tarda la bola en llegar arriba
+    this.c.spin = T.spin = this.c.tw = T.tw = 0;
     // --- esfuerzos: zancada, derrape, plancha y salto. sd = lado hacia el que se tira, u = avance, r = recomponerse ---
     const D = (s.mode === 'dash' || s.mode === 'lunge') && A?.dash, dive = D && D.kind === 'dive';
     if (D) {
       this.mo = null; const lat = D.vs * this.hand, sd = Math.sign(lat) || 1, go = s.mode === 'dash', u = go ? clamp(s.stT / Math.max(.05, s.T), 0, 1) : 1, r = go ? 0 : smooth(.4, 1, s.stT / Math.max(.05, s.T)), f = swinging ? clamp(since / .22, 0, 1) : 0, by = D.ct ? D.ct.y / this.S : .7;
       look = 'effort'; rate = 20; armRate = 34; T.up = 0; T.yaw = -sd * Math.asin(clamp(D.vf, -1, 1)) * (dive ? 1 : .65);
       if (D.kind === 'jump') { [, T.rs, T.ry, T.rz, T.ds, T.dy, T.dz, T.ty, T.tp, T.ls, T.ly, T.lz] = sampleSW(SW.smash, go ? smooth(.55, 1, s.stT / D.T) - 1 : f); T.up = go ? .55 * smooth(0, .8, s.stT / D.T) : .55 * (1 - smooth(0, .4, s.stT / s.T)); T.fly = .2 * (1 - r); T.fry = .08 * (1 - r); T.flz = -.16; T.frz = .1; T.np = -.35; T.yaw *= .3; }
+      else if (dive && s.roll) { // se levanta rodando: una vuelta sobre sí mismo, encogido, y sale de pie
+        const q = clamp((s.now - s.roll.t) / ROLL, 0, 1), e = smooth(.55, 1, q), w = Math.sign(s.roll.x * -s.dir * this.hand) || sd; this.c.tw = w * h * -6.2832 * smooth(0, .72, q); T.pit = D.vf > .72 ? 1.4 * (1 - e) : 0; T.roll = D.vf > .72 ? 0 : -sd * 1.42 * (1 - e); T.up = -.66 * (1 - e); T.hy = -.05 - .26 * Math.sin(e * Math.PI); T.tp = .2 + .4 * Math.sin(e * Math.PI);
+        T.rs = .16; T.ry = .05; T.rz = .2; T.ds = -.2; T.dy = .9; T.dz = .3; T.ls = -.14; T.ly = .05; T.lz = .2; T.fly = T.fry = .16 * (1 - e); T.flz = T.frz = .1 * (1 - e); T.yaw *= 1 - e; T.ny = 0; rate = armRate = 26;
+      }
+      else if (dive && D.vf > .72) { // plancha de frente: brazos por delante, cae sobre el pecho y se levanta empujando con las manos
+        const p = Math.sin(r * Math.PI); T.yaw = Math.atan2(lat, D.vf) * (1 - r); T.pit = 1.42 * smooth(0, .5, u) * (1 - smooth(.35, 1, r)); T.up = go ? Math.sin(u * Math.PI) * .16 + smooth(.35, 1, u) * clamp(D.ct ? D.ct.y - .95 : -.7, -.7, .12) : -.7 * (1 - smooth(.3, 1, r)); T.hy = -.05 - .28 * p; T.tp = -.12 * u * (1 - r) + .45 * p; T.ty = .12;
+        T.rs = .14; T.ry = lerp(.44, -.1, r); T.rz = lerp(.14, .3, r) + f * .14 * (1 - r); T.ds = .1; T.dy = 1; T.dz = lerp(-.15, .75, f); T.ls = -.2; T.ly = lerp(.4, -.3, r); T.lz = lerp(.12, .34, r); T.flz = -.12; T.frz = .02; T.fly = .08 + .16 * u * (1 - r); T.fry = .16 * u * (1 - r) * (1 - f); T.np = -.7 * (1 - r); T.ny = 0;
+      }
       else if (dive) { // el cuerpo vuela tumbado hacia la bola, se desliza y se levanta
         T.roll = -sd * 1.42 * smooth(0, .55, u) * (1 - r); T.up = go ? Math.sin(u * Math.PI) * .15 + smooth(.3, 1, u) * clamp(D.ct ? D.ct.y - .95 : -.72, -.72, .15) : -.72 * (1 - r); T.hy = -.3 * Math.sin(r * Math.PI) - .04; T.tp = .1 + .5 * Math.sin(r * Math.PI); T.tr = 0; T.ty = .15; T.yaw *= 1 - r;
         T.rs = .12; T.ry = lerp(.42, -.1, r); T.rz = lerp(.1, .3, r) + f * .12 * (1 - r); T.ds = .05; T.dy = 1; T.dz = lerp(-.1, .7, f); T.ls = -.16; T.ly = lerp(.28, -.2, r); T.lz = .2; T.fls = -.1; T.frs = .1; T.flz = -.1; T.frz = .06; T.fly = .1 * u * (1 - r); T.np = -.45; T.ny = 0;
@@ -507,12 +527,19 @@ class Character {
         T.rs = sd > 0 ? lerp(.5, .3, f) : lerp(-.38, .05, f); T.ry = lerp(ry, ry + .22, f); T.rz = lerp(.12, .38, f); T.ds = sd; T.dy = lerp(-.1, .5, f); T.dz = lerp(.1, .9, f); T.ls = sd > 0 ? -.42 : -.3; T.ly = .2; T.lz = sd > 0 ? -.1 : -.25;
       }
     }
-    if (s.mode === 'win') { const w = this.L.win, b = Math.abs(Math.sin(t * 5)); look = 'happy'; rate = armRate = 16;
+    if (s.mode === 'win' && s.dance && this.rig) { look = 'happy'; this.mo = { k: s.dance.k, t: s.dance.t % BAILES[s.dance.k].len, fast: true }; } // baile capturado (assets/bailes.js)
+    else if (s.mode === 'win') { const w = s.vr ?? this.L.win, b = Math.abs(Math.sin(t * 5)); look = 'happy'; rate = armRate = 16;
       if (w === 0) { T.up = b * .38; T.rs = .3; T.ry = .5; T.rz = .1; T.ds = .2; T.dy = 1; T.dz = 0; T.ls = -.3; T.ly = .5; T.lz = .1; T.fly = T.fry = b * .12; T.hy = -.12 * (1 - b); T.np = -.2; }
       if (w === 1) { const a = Math.sin(t * 6.5); T.hx = a * .1; T.tr = -a * .2; T.rs = .32; T.ry = .15 + a * .28; T.ls = -.32; T.ly = .15 - a * .28; T.rz = T.lz = .18; T.dy = 1; T.dz = 0; T.fry = Math.max(0, a) * .1; T.fly = Math.max(0, -a) * .1; T.hy = -.1; T.ny = a * .2; }
       if (w === 2) { const c = t % 1.9 / .9; if (c < 1) { this.c.spin = smooth(0, 1, c) * 6.2832; T.up = Math.sin(c * 3.14) * .75; T.fly = T.fry = .2; } T.rs = .42; T.ry = .35; T.ls = -.42; T.ly = .35; T.rz = T.lz = 0; T.dy = 1; T.dz = 0; }
-      if (w === 3) { const c = Math.sin(t * 2.2) * .5 + .5, k = smooth(.45, .75, c); T.tp = k * .85; T.np = k * .3; T.rs = .2; T.ry = -.05; T.rz = .2; T.ls = -.4; T.ly = lerp(.4, -.1, k); T.lz = 0; T.ds = .2; T.dy = lerp(.9, -.4, k); T.frz = -.12; } }
-    if (s.mode === 'lose') { look = 'sad'; T.tp = .38; T.np = .4 + Math.sin(t * 1.6) * .05; T.hy = -.07; T.rs = .2; T.ry = -.36; T.rz = .14; T.ds = .1; T.dy = -1; T.dz = .2; T.ls = -.2; T.ly = -.38; T.lz = .1; T.ny = Math.sin(t * 1.8) * .2; }
+      if (w === 3) { const c = Math.sin(t * 2.2) * .5 + .5, k = smooth(.45, .75, c); T.tp = k * .85; T.np = k * .3; T.rs = .2; T.ry = -.05; T.rz = .2; T.ls = -.4; T.ly = lerp(.4, -.1, k); T.lz = 0; T.ds = .2; T.dy = lerp(.9, -.4, k); T.frz = -.12; }
+      if (w === 4) { const a = Math.abs(Math.sin(t * 6)); T.tp = .26; T.hy = -.11 - .05 * a; T.ls = -.18; T.ly = lerp(.2, -.12, a); T.lz = .26; T.rs = .32; T.ry = -.14; T.rz = .1; T.fls = -.2; T.frs = .2; T.np = -.12; } // puño apretado
+      if (w === 5) { const a = Math.sin(t * 2.6), L1 = Math.sin(t * 13); T.rs = .46; T.ls = -.46; T.ry = .1 - a * .16; T.ly = .1 + a * .16; T.rz = T.lz = -.03; T.ds = 1; T.dy = .1; T.dz = 0; T.tr = a * .3; T.tp = .24; T.yaw = a * .7; T.flz = L1 * .18; T.frz = -L1 * .18; T.fly = Math.max(0, Math.cos(t * 13)) * .16; T.fry = Math.max(0, -Math.cos(t * 13)) * .16; } // el avión
+      if (w === 6) { const k = smooth(0, .35, this.mt), a = Math.sin(t * 8) * .03; T.hy = -.29 * k; T.flz = T.frz = -.27 * k; T.fls = -.13; T.frs = .13; T.tp = -.2 * k; T.rs = .34; T.ls = -.34; T.ry = T.ly = lerp(0, .42, k) + a; T.rz = T.lz = .08; T.ds = .15; T.dy = 1; T.dz = 0; T.np = -.4 * k; } } // de rodillas, brazos al cielo
+    if (s.mode === 'lose') { look = 'sad'; T.tp = .38; T.np = .4 + Math.sin(t * 1.6) * .05; T.hy = -.07; T.rs = .2; T.ry = -.36; T.rz = .14; T.ds = .1; T.dy = -1; T.dz = .2; T.ls = -.2; T.ly = -.38; T.lz = .1; T.ny = Math.sin(t * 1.8) * .2; const v = (s.vr || 0) % 4, k = smooth(0, .4, this.mt);
+      if (v === 1) { T.tp = .1; T.np = .22; T.rs = .17; T.ry = .25 * k; T.rz = .06; T.ds = -.1; T.dy = .7; T.dz = -.7; T.ls = -.17; T.ly = .25 * k; T.lz = .12; T.ny *= 1.4; } // manos a la cabeza
+      if (v === 2) { T.hy = -.27 * k; T.flz = .14; T.frz = -.3 * k; T.fls = -.13; T.tp = .4 * k; T.rs = .22; T.ry = -.16; T.rz = .3; T.ds = .05; T.dy = -1; T.dz = .12; T.ls = -.1; T.ly = -.3; T.lz = .3; } // rodilla en tierra, apoyado en la raqueta
+      if (v === 3) { T.tp = .04; T.np = .1; T.ls = -.24; T.ly = -.26; T.lz = .05; T.rs = .26; T.ry = -.26; T.rz = .06; T.ny = Math.sin(t * 4.5) * .34; } } // en jarras, diciendo que no
     if (s.mode === 'menu') { const b = Math.sin(t * 2.2); T.tp = 0; T.hy = -.01 + b * .008; T.hx = Math.sin(t * 1.1) * .025; T.tr = Math.sin(t * 1.1) * .035; T.ny = Math.sin(t * .8) * .14; T.np = 0; T.rs = .29; T.ry = -.04; T.rz = .22; T.ds = .22; T.dy = .95; T.dz = -.1; T.ls = -.22; T.ly = -.17; T.lz = .1; T.fls = -.1; T.frs = .11; if (s.wave) { T.ls = -.34 + Math.sin(t * 9) * .06; T.ly = .34; T.lz = .12; } }
     if (s.mode === 'vs') { T.tp = .1; T.ty = .35; T.rs = .1; T.ry = .02; T.rz = .36; T.ds = -.45; T.dy = .85; T.dz = .15; T.ls = -.24; T.ly = -.22; T.lz = -.02; T.hy = -.02 + Math.sin(t * 3) * .008; T.fls = -.17; T.frs = .17; T.ny = -.3; look = 'normal'; }
     if (!T.up && this.c.up < .02) T.up = 0;
@@ -520,7 +547,7 @@ class Character {
     if (s.ball && !dive && !['win', 'lose', 'menu', 'vs'].includes(s.mode)) { const dx = (s.ball.x - s.x) * -s.dir * this.hand, dz = (s.ball.z - s.z) * s.dir; T.ny = clamp(Math.atan2(dx, Math.max(.3, dz)), -1.1, 1.1) - T.yaw - T.ty * .55; T.np = clamp(-Math.atan2(s.ball.y - 1.7, Math.hypot(dx, dz) + .3), -.6, .35) - T.tp * .3; }
     // --- suavizado: todas las transiciones salen de aquí ---
     const arm = 1 - Math.exp(-armRate * dt), oth = 1 - Math.exp(-rate * dt), feet = 1 - Math.exp(-26 * dt);
-    for (const k of PK) { if (k === 'spin') continue; const r = k[0] === 'r' || k[0] === 'd' || k[0] === 'l' ? arm : k[0] === 'f' ? feet : k === 'ty' ? Math.max(arm, oth) : k === 'up' ? 1 - Math.exp(-30 * dt) : oth; this.c[k] += (T[k] - this.c[k]) * r; }
+    for (const k of PK) { if (k === 'spin' || k === 'tw') continue; const r = k[0] === 'r' || k[0] === 'd' || k[0] === 'l' ? arm : k[0] === 'f' ? feet : k === 'ty' ? Math.max(arm, oth) : k === 'up' ? 1 - Math.exp(-30 * dt) : oth; this.c[k] += (T[k] - this.c[k]) * r; }
     const air = this.c.up > .08; if (this.air && !air) { this.kick(-2.4); this.land = true; } this.air = air;
     for (let n = 0; n < 2; n++) { const h2 = Math.min(dt, .033) / 2; this.sv += ((s.q && !swinging ? -.07 * s.q.c : air ? .05 : 0) - this.sk) * 330 * h2 - this.sv * 17 * h2; this.sk += this.sv * h2; }
     this.pose(this.c);

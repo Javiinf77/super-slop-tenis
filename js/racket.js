@@ -36,8 +36,9 @@ function rkLogo(c, x, y, r, i, col) { // logotipo de radio r
 }
 const rkInk = rk => hex(PAL.cloth[rk.c1 !== rk.st ? rk.c1 : rk.c2 !== rk.st ? rk.c2 : 12]); // que el logotipo se distinga de las cuerdas
 
-function buildRacket(rk, padel) {
-  const G = new THREE.Group(), S = RK_SHAPE[rk.sh], { n, ...F } = RK_FIN[rk.fi], c2 = PAL.cloth[rk.pt ? rk.c2 : rk.c1], fr2 = mat(c2, F), W = .36, H = .44;
+const rkKind = C => C.padel || (C.drag ? 'bad' : false); // tipo de raqueta de cada deporte
+function buildRacket(rk, kind) {
+  const bad = kind === 'bad', padel = kind && !bad, G = new THREE.Group(), S0 = RK_SHAPE[rk.sh], S = bad ? { ...S0, w: S0.w * .74, h: S0.h * .72 } : S0, { n, ...F } = RK_FIN[rk.fi], c2 = PAL.cloth[rk.pt ? rk.c2 : rk.c1], fr2 = mat(c2, F), W = .36, H = .44;
   const tape = canvasTex(32, 32, (c, w) => { c.fillStyle = '#fff'; c.fillRect(0, 0, w, w); c.strokeStyle = '#9a9a9a'; c.lineWidth = 4; for (const d of [-32, 0, 32]) { c.beginPath(); c.moveTo(d, 32); c.lineTo(d + 32, 0); c.stroke(); } }); tape.wrapS = tape.wrapT = THREE.RepeatWrapping; tape.repeat.set(1, 4);
   mesh(new THREE.CapsuleGeometry(.021, .19, 6, 14), mat(PAL.cloth[rk.gr], { roughness: .85, map: tape }), 0, .02, 0, G); mesh(new THREE.CylinderGeometry(.0245, .0245, .016, 16), fr2, 0, -.088, 0, G); mesh(new THREE.CylinderGeometry(.0225, .0235, .014, 16), fr2, 0, .112, 0, G);
   if (padel) {
@@ -47,10 +48,11 @@ function buildRacket(rk, padel) {
     const face = canvasTex(180, 220, (c, w, h) => { rkPaint(c, w, h, rk, (x, y) => [clamp(1 - (y - .07) / .86, 0, 1), x - .5, (x + 1 - y) * 2.6, .5]); if (rk.lg) rkLogo(c, w / 2, h / 2, 30, rk.lg, hex(PAL.cloth[rk.pt === 0 ? rk.c2 === rk.c1 ? 10 : rk.c2 : rk.st])); });
     mesh(g, [mat(0xffffff, { map: face, ...F }), fr2], 0, 0, 0, G); mesh(new THREE.CylinderGeometry(.034, .024, .06, 14), fr2, 0, .145, 0, G); G.userData.mid = cy; return bake(G);
   }
-  const cy = .238 + S.h, P = rkHead(S), top = cy - S.h, V = P.map(([x, y]) => V3(x, y + cy, 0)), ring = new THREE.CatmullRomCurve3(V, true), tube = rk.sh === 4 ? .0165 : .0142;
+  const cy = (bad ? .36 : .238) + S.h, P = rkHead(S), top = cy - S.h, V = P.map(([x, y]) => V3(x, y + cy, 0)), ring = new THREE.CatmullRomCurve3(V, true), tube = bad ? .0085 : rk.sh === 4 ? .0165 : .0142;
   const paint = canvasTex(512, 16, (c, w, h) => rkPaint(c, w, h, rk, (x, y) => [(1 + Math.cos(x * 6.28318)) / 2, Math.sin(x * 6.28318), x * 16, y]));
   mesh(new THREE.TubeGeometry(ring, 72, tube, 9, true), mat(0xffffff, { map: paint, ...F }), 0, 0, 0, G);
-  for (const s of [-1, 1]) { const [x, y] = P[Math.round(P.length * (s > 0 ? .4 : .6))]; mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(V3(s * .011, .105, 0), V3(s * .02, top - .045, 0), V3(x, y + cy, 0)), 12, .0118, 8), fr2, 0, 0, 0, G); } // horquilla
+  if (bad) mesh(new THREE.CylinderGeometry(.0062, .0075, top - .105, 10), fr2, 0, (top + .11) / 2, 0, G); // varilla fina
+  else for (const s of [-1, 1]) { const [x, y] = P[Math.round(P.length * (s > 0 ? .4 : .6))]; mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(V3(s * .011, .105, 0), V3(s * .02, top - .045, 0), V3(x, y + cy, 0)), 12, .0118, 8), fr2, 0, 0, 0, G); } // horquilla
   const cords = canvasTex(288, 352, (c, w, h) => { c.strokeStyle = hex(PAL.cloth[rk.st]); c.lineWidth = 3; c.beginPath(); for (let i = 7; i < w; i += 15) { c.moveTo(i, 0); c.lineTo(i, h); } for (let i = 7; i < h; i += 15) { c.moveTo(0, i); c.lineTo(w, i); } c.stroke(); if (rk.lg) { c.globalAlpha = .5; rkLogo(c, w / 2, h / 2, 74, rk.lg, rkInk(rk)); c.globalAlpha = 1; c.globalCompositeOperation = 'source-atop'; rkLogo(c, w / 2, h / 2, 74, rk.lg, rkInk(rk)); } });
   const sg = new THREE.ShapeGeometry(new THREE.Shape(P.map(([x, y]) => new THREE.Vector2(x, y)))), uv = sg.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / W + .5, uv.getY(i) / H + .5);
   const st = mesh(sg, new THREE.MeshStandardMaterial({ map: cords, transparent: true, side: 2, roughness: .6, depthWrite: false }), 0, cy, 0, G); st.castShadow = false;

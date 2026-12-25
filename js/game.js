@@ -1,7 +1,7 @@
 'use strict';
 // ===== BUCLE, CONTROLES, CÁMARAS, EFECTOS Y VISTA DEL PARTIDO =====
 const $ = s => document.querySelector(s);
-const Save = { key: 'supersloptenis', d: { cups: {}, opt: { mus: .5, sfx: .8, land: true, hq: true, vib: true, pad: 'auto' } }, load() { try { const s = JSON.parse(localStorage.getItem(this.key) || localStorage.getItem('supersettennis')); if (s) this.d = { ...this.d, ...s, opt: { ...this.d.opt, ...s.opt } }; } catch { } }, save() { try { localStorage.setItem(this.key, JSON.stringify(this.d)); } catch { } } };
+const Save = { key: 'supersloptenis', d: { cups: {}, opt: { mus: .5, sfx: .8, land: true, hq: true, vib: true, pad: 'auto', board: 'auto' } }, load() { try { const s = JSON.parse(localStorage.getItem(this.key) || localStorage.getItem('supersettennis')); if (s) this.d = { ...this.d, ...s, opt: { ...this.d.opt, ...s.opt } }; } catch { } }, save() { try { localStorage.setItem(this.key, JSON.stringify(this.d)); } catch { } } };
 Save.load();
 
 // ---------- Controles ----------
@@ -108,6 +108,9 @@ class FX {
     this.ball = new THREE.Group(); this.g.add(this.ball); this.sq = 0; // el grupo se estira con la velocidad; la malla gira dentro
     this.ballM = new THREE.Mesh(new THREE.SphereGeometry(.115, 24, 18), Object.assign(mat(0xe4f53c, { roughness: .7, emissive: 0x9fb810, emissiveIntensity: .35 }))); this.ballM.castShadow = true; this.ballM.material.fog = false; this.ball.add(this.ballM);
     const seam = new THREE.Mesh(new THREE.TorusGeometry(.113, .008, 6, 40), new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false })); seam.rotation.x = .8; this.ballM.add(seam);
+    // volante: corcho delante (+z) y falda de plumas detrás
+    const S = this.bird = new THREE.Group(), wh = mat(0xffffff, { roughness: .8 }), fe = new THREE.MeshStandardMaterial({ color: 0xffffff, side: 2, roughness: .9, emissive: 0xffffff, emissiveIntensity: .18, map: canvasTex(256, 64, g => { g.fillStyle = '#fff'; g.fillRect(0, 0, 256, 64); g.fillStyle = '#c9d2ea'; for (let i = 0; i < 16; i++) g.fillRect(i * 16, 0, 2.5, 64); g.fillStyle = '#e2493f'; g.fillRect(0, 44, 256, 5); }) });
+    const co = new THREE.Mesh(new THREE.SphereGeometry(.052, 18, 14), wh); co.position.z = .06; co.scale.z = 1.15; const cr = new THREE.CylinderGeometry(.118, .044, .2, 20, 1, true); cr.rotateX(-Math.PI / 2); const sk = new THREE.Mesh(cr, fe); sk.position.z = -.06; S.add(co, sk); S.traverse(o => { o.castShadow = true; if (o.material) o.material.fog = false; }); S.visible = false; this.ball.add(S);
     this.halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: FXT.glow, transparent: true, depthWrite: false, blending: 2, fog: false })); this.g.add(this.halo);
     this.shadow = decal(FXT.dot, 0x000000, .62); this.land = decal(FXT.ring, 0xffffff, 1); this.aura = [0, 1, 2, 3].map(() => decal(FXT.glow, 0xffffff, 3)); this.aura.forEach(a => a.material.blending = 2);
     // estamina sobre la cabeza de cada humano: fondo y relleno
@@ -119,6 +122,7 @@ class FX {
     const N = this.N = 30, tg = this.tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 6), 3)); tg.setAttribute('color', new THREE.BufferAttribute(new Float32Array(N * 8), 4)); const ix = []; for (let i = 0; i < N - 1; i++) ix.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); tg.setIndex(ix);
     this.trail = new THREE.Mesh(tg, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, side: 2, depthWrite: false, fog: false })); this.trail.frustumCulled = false; this.trail.renderOrder = 3; this.g.add(this.trail); this.hist = []; this.tc = new THREE.Color(); this.tw = .1;
   }
+  sport(bad) { this.bad = bad; this.bird.visible = bad; this.ballM.visible = !bad; }
   p(o) { const s = this.pool[this.i = (this.i + 1) % this.pool.length]; s.material.map = FXT[o.t || 'dot']; s.material.color.set(o.c ?? 0xffffff); s.material.blending = o.add ? 2 : 1; s.material.rotation = o.r || 0; s.position.set(o.x, o.y, o.z); Object.assign(s, { vx: o.vx || 0, vy: o.vy || 0, vz: o.vz || 0, gr: o.g || 0, s0: o.s || .3, s1: o.s1 ?? 0, life: o.l || .5, L: o.l || .5, op: o.o ?? 1, w: o.w || 0 }); s.scale.setScalar(s.s0); s.visible = true; }
   burst(n, o, sp = 3) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, b = Math.random() * 1.4 - .3, v = sp * (.4 + Math.random() * .8); this.p({ ...o, vx: Math.cos(a) * Math.cos(b) * v, vz: Math.sin(a) * Math.cos(b) * v, vy: Math.sin(b) * v + (o.vy || 0), s: (o.s || .25) * (.6 + Math.random() * .8), l: (o.l || .5) * (.7 + Math.random() * .6), r: Math.random() * 6, w: (Math.random() - .5) * 8 }); } }
   swoosh(i, c, on, col) { // guarda base y punta de la raqueta y dibuja la cinta que dejan
@@ -138,6 +142,7 @@ class FX {
 }
 
 // ---------- Juego ----------
+const b0 = m => m.ball.vis ? m.ball : null;
 const live0 = m => m.phase === 'rally' || m.phase === 'point' || m.phase === 'fault';
 const Game = {
   playing: false, chars: [], slow: 1, slowT: 0, shake: 0, acc: 0, menuT: 0,
@@ -168,18 +173,19 @@ const Game = {
   showcase(looks, o = {}) { // looks: [{look, rk, mode, x}]
     if (!this.need(looks.map(l => l.look), null, () => this.showcase(looks, o))) return;
     const old = this.chars; this.show = { ...o, looks }; this.prop(o.big, o.padel); // el que no cambia sigue donde estaba
-    this.chars = looks.map((l, i) => { const p = old[i]; const pd = o.padel ?? this.court.C.padel, key = JSON.stringify(l.rk) + pd; if (p?.src === l.look) { old[i] = null; if (p.rkey !== key) { p.rkey = key; p.padel = pd; p.setRacket(l.rk || rkFix({})); } return p; } const c = new Character(l.look, { padel: pd, rk: l.rk }); c.src = l.look; c.rkey = key; c.pop = 1; this.court.scene.add(c.root); return c; }); old.forEach(c => c?.dispose());
+    this.chars = looks.map((l, i) => { const p = old[i]; const pd = o.padel ?? rkKind(this.court.C), key = JSON.stringify(l.rk) + pd; if (p?.src === l.look) { old[i] = null; if (p.rkey !== key) { p.rkey = key; p.padel = pd; p.setRacket(l.rk || rkFix({})); } return p; } const c = new Character(l.look, { padel: pd, rk: l.rk }); c.src = l.look; c.rkey = key; c.pop = 1; this.court.scene.add(c.root); return c; }); old.forEach(c => c?.dispose());
   },
   menuFrame(dt) {
-    const S = this.show, cam = this.cams[0], Z = this.court.C.padel ? 5 : 8; this.fx.ball.visible = this.fx.halo.visible = this.fx.shadow.visible = this.fx.land.visible = false; this.fx.hist.length = 0; this.fx.aura.forEach(a => a.visible = false);
+    const S = this.show, cam = this.cams[0], Z = this.court.C.padel ? 5 : this.court.C.drag ? 4.6 : 8; this.fx.ball.visible = this.fx.halo.visible = this.fx.shadow.visible = this.fx.land.visible = false; this.fx.hist.length = 0; this.fx.aura.forEach(a => a.visible = false);
     this.menuT += dt; const n = this.chars.length, big = Math.max(1, ...this.chars.map(c => (c.top || 0) / 2.9)); // con un gigante, la cámara se aleja
-    this.chars.forEach((c, i) => { const l = S.looks[i]; c.pop = Math.max(0, (c.pop || 0) - dt * 3); const s = 1 + Math.sin(c.pop * 6) * c.pop * .12; c.root.scale.set(2 - s, s, 2 - s); c.root.position.set((l.x ?? (i - (n - 1) / 2) * 1.5) * (S.zoom === 'sel' || S.zoom === 'rk' ? cam.aspect * 1.95 * big : 1), 0, Z + (l.z || 0)); c.root.rotation.y = l.ry ?? .12; c.update(dt, { mode: l.mode || 'menu', wave: this.menuT % 9 < 1.6, now: 0 }); });
+    if (n && S.looks.some(l => l.mode === 'win')) (this.dance ||= this.newDance()).t += dt; // en los resultados sigue el baile con el que acabó el partido
+    this.chars.forEach((c, i) => { const l = S.looks[i]; c.pop = Math.max(0, (c.pop || 0) - dt * 3); const s = 1 + Math.sin(c.pop * 6) * c.pop * .12; c.root.scale.set(2 - s, s, 2 - s); c.root.position.set((l.x ?? (i - (n - 1) / 2) * 1.5) * (S.zoom === 'sel' || S.zoom === 'rk' ? cam.aspect * 1.95 * big : 1), 0, Z + (l.z || 0)); c.root.rotation.y = l.ry ?? .12; c.update(dt, { mode: l.mode || 'menu', wave: this.menuT % 9 < 1.6, dance: this.dance, now: 0 }); });
     const a = Math.sin(this.menuT * .18) * .06; let P, L, f = 32;
     if (S?.zoom === 'wide') { P = V3(a * 9, 1.75, Z + 7.6); L = V3(0, 1.15, Z); } else if (S?.zoom === 'sel' || S?.zoom === 'rk') { P = V3(a, 1.3, Z + 6.8); L = V3(0, .85, Z); } else { P = V3(-1.75 + a, 1.75, Z + 6.3); L = V3(-1.75, 1.15, Z); }
     if (big > 1) { P.y *= big; P.z = Z + (P.z - Z) * big; L.y *= big; }
     if (this.big) { this.spin = (this.spin || 0) + dt * .7; this.big.position.set(-.3 * cam.aspect * 1.95 * big, 1.08 * big + Math.sin(this.menuT * 1.3) * .03, Z + 1.5); this.big.scale.setScalar(2.35 * big); this.big.rotation.set(0, Math.sin(this.spin) * .95, -.2, 'ZYX'); }
     if (!S || !n) { const t = this.menuT * .07; P = V3(Math.sin(t) * 17, 6.5 + Math.sin(t * 1.7) * 1.5, 13 + Math.cos(t) * 4); L = V3(0, 1, -2); f = 42; }
-    this.camTo(cam, P, L, f, dt, S?.cut ? 99 : 5); if (S) S.cut = false; this.court.update(dt, 0);
+    this.camTo(cam, P, L, f, dt, S?.cut ? 99 : 5); if (S) S.cut = false; this.court.update(dt, null);
   },
   camTo(c, P, L, f, dt, k) { const a = 1 - Math.exp(-k * dt); c.position.lerp(P, a); c.look.lerp(L, a); c.fov += (f - c.fov) * a; c.updateProjectionMatrix(); c.lookAt(c.look); },
 
@@ -189,15 +195,15 @@ const Game = {
     if (!UI.cur) $('#ui').innerHTML = '';
     this.cfg = cfg; this.show = null; this.loadCourt(cfg.court, cfg.env); this.clearChars(); const m = this.m = new Match(cfg); this.net = cfg.net || null; this.humans = this.net ? [m.P[this.net.me]] : m.P.filter(p => p.human); Input.two = this.humans.length > 1;
     this.split = this.humans.length === 2 && this.humans[0].side !== this.humans[1].side; this.fit(); this.views = this.split ? this.humans.map(p => p) : [this.humans[0] || m.P[0]];
-    this.chars = m.P.map((p, i) => { const c = new Character(p.char.look, { padel: m.C.padel, rk: cfg.rk?.[i] || rkOf(p.char) }); this.court.scene.add(c.root); return c; });
-    this.playing = true; this.paused = false; this.acc = 0; this.slow = 1; this.slowT = 0; this.intro = cfg.free ? 0 : 6.4; this.cut = true; this.endT = 0; this.ended = false; this.fx.ball.visible = true; Input.used(); this.court.excite = .6;
+    this.chars = m.P.map((p, i) => { const c = new Character(p.char.look, { padel: rkKind(m.C), rk: cfg.rk?.[i] || rkOf(p.char) }); this.court.scene.add(c.root); return c; });
+    this.playing = true; this.paused = false; this.acc = 0; this.slow = 1; this.slowT = 0; this.intro = cfg.free ? 0 : 6.4; this.cut = true; this.endT = 0; this.ended = false; this.dance = null; this.dseed = cfg.seed ?? Math.random() * 1e9 | 0; this.fx.ball.visible = true; this.fx.sport(!!m.C.drag); Input.used(); this.court.excite = .6;
     UI.hud(m, cfg); Snd.play('match'); Snd.crowd(1); if (!cfg.demo) Snd.sample('start', .6); if (this.intro) UI.vs(m, cfg); this.board(); then?.();
   },
   mine(p) { return this.humans.includes(p); }, // un jugador de este ordenador
-  stop() { this.playing = false; this.paused = false; this.m = null; this.net = null; this.split = false; Input.two = false; this.fit(); this.clearChars(); Snd.crowd(0); UI.hudOff(); this.slow = 1; },
+  stop() { this.playing = false; this.paused = false; this.m = null; this.net = null; this.split = false; Input.two = false; this.fit(); this.clearChars(); this.court.turn(0); Snd.crowd(0); UI.hudOff(); this.slow = 1; },
   pause() { if (!this.playing || this.ended) return; if (this.intro > 0) { if (!this.net) this.intro = .01; return; } this.playing = false; this.paused = true; UI.show('pause'); Snd.ui('ok'); },
   resume() { this.paused = false; this.playing = true; Input.used(); UI.show(null); },
-  board() { const m = this.m; this.court.score([0, 1].map(s => [m.P[s].char.name, m.games[s], m.label(s)])); },
+  board() { const m = this.m, D = Board.data(m, p => UI.nb(p)); D.plain = [0, 1].map(s => m.P.filter(p => p.side === s).map(p => UI.pn(p)).join(' / ')); this.court.score(Board.key(m.C.id), D, this.cfg.title || (m.o.free ? 'ENTRENAMIENTO' : UI.stakeName(m) || m.C.sub.toUpperCase())); },
 
   frame(now) {
     const raw = (now - this.last) / 1000, dt = clamp(raw, 0, .05); this.adapt(raw); this.last = now; Input.poll(); this.step(dt); this.render();
@@ -228,28 +234,35 @@ const Game = {
     else if (this.net) {
       const mine = this.paused ? { mx: 0, my: 0, run: false, btn: null, dash: false } : Input.read(0), used = Net.frame(dt, mine, e => this.event(e)); if (!this.m) return; if (used && !this.paused) Input.used(); if (Net.late() && performance.now() > (this.lateT || 0)) { this.lateT = performance.now() + 1200; UI.toast('Esperando al anfitrión…'); }
     } else if (this.playing) {
-      const ins = {}; this.humans.forEach((p, i) => ins[p.id] = Input.read(i)); if (m.phase === 'point' && m.phT > 1.3 && this.humans.some((_, i) => this.anyBtn(i))) m.phT = Math.max(m.phT, 2.85);
+      const ins = {}; this.humans.forEach((p, i) => ins[p.id] = Input.read(i)); if (m.phase === 'point' && m.phT > 1.3 && this.humans.some((_, i) => this.anyBtn(i))) m.phT = 99;
       if (this.cfg.demo && Object.values(Input.held).some(Boolean)) return UI.endDemo();
       this.acc += dt * this.slow; let n = 0;
       while (this.acc >= DT && n++ < 12) { this.acc -= DT; m.update(DT, ins); for (const k in ins) { ins[k].btn = null; ins[k].dash = false; } if (m.ev.length) { const E = m.ev; m.ev = []; for (const e of E) this.event(e); } if (!this.m) return; }
       if (n) Input.used();
       this.cfg.tick?.(m, dt);
     }
-    this.sync(dt); this.camera(dt); this.court.update(dt, m.ball.x); UI.tick(m, dt);
+    this.sync(dt); this.camera(dt); this.court.update(dt, b0(m)); UI.tick(m, dt);
     if (this.ended && (this.playing || this.net)) { this.endT += dt; if (this.endT > 3.6) { this.playing = false; const c = this.cfg, w = m.winner; c.onEnd ? c.onEnd(w, m) : UI.show('results', { w, m }); } }
   },
+  // baile al azar para quien gana un juego, sin repetir el último; en línea sale el mismo a todos porque la semilla es común
+  newDance() { const L = Object.keys(BAILES).filter(k => k !== this.dlast); this.dseed = Math.imul(this.dseed, 1664525) + 1013904223 >>> 0; return this.dance = { k: this.dlast = L[(this.dseed >>> 8) % L.length], t: 0 }; },
   anyBtn(i) { const q = Input.q[i]; return q.btn || q.dash; },
 
+  // cambio de campo: cada uno cruza por su lado de la red, por detrás del juez; en pádel, por la puerta de la jaula
+  swapping() { return this.intro <= 0 && this.m.phase === 'serve' && this.m.phT < 0; },
+  lane(p, u) { const C = this.m.C, s = p.side ? -1 : 1, z = u * 12 - 6 - (p.id > 1 ? 1.7 : 0), k = Math.sqrt(z * z + .03); return [s * (C.padel ? 5.9 - 1.6 * Math.min(1, k) - .25 * Math.max(0, k - 1) : C.drag ? 5.75 : 8.5 - .07 * z * z), z * s]; },
   sync(dt) { // simulación → escena
-    const m = this.m, fx = this.fx, b = m.ball, bp = fx.ball.position, wdt = dt * this.slow;
-    if (b.vis) bp.set(b.x + b.vx * this.acc + (b.ox || 0), Math.max(.115, b.y + b.vy * this.acc + (b.oy || 0)), b.z + b.vz * this.acc + (b.oz || 0)); fx.ball.visible = b.vis; const srv = m.P[m.server];
+    const m = this.m, fx = this.fx, b = m.ball, bp = fx.ball.position, wdt = dt * this.slow, walk = this.swapping(); if ((this.court.flip || 0) !== m.ends) this.court.turn(m.ends);
+    if (b.vis) bp.set(b.x + b.vx * this.acc + (b.ox || 0), Math.max(.115, b.y + b.vy * this.acc + (b.oy || 0)), b.z + b.vz * this.acc + (b.oz || 0)); fx.ball.visible = b.vis; const srv = m.P[m.server], sbt = m.phase === 'serve' && !m.C.drag && this.intro <= 0 && !walk ? m.phT % .58 / .58 : 0; // el que saca bota la bola: 0 en la mano, .5 en el suelo
+    if (this.dance && (m.phase === 'over' || m.phase === 'point' && m.phT > .55)) this.dance.t += wdt;
     m.P.forEach((p, i) => {
-      const c = this.chars[i]; let mode = '', T; const isS = p === srv;
+      const c = this.chars[i]; let mode = '', T, vr, vs = p.vx * -p.dir, vf = p.vz * p.dir; const isS = p === srv;
       if (this.intro > 0) mode = 'vs'; else if (m.phase === 'serve') mode = isS ? 'serveIdle' : 'ready'; else if (m.phase === 'toss') mode = isS ? 'toss' : 'ready';
-      else if (m.phase === 'point' || m.phase === 'over') { const d = m.phase === 'over' ? 9 : m.phT; if (p.st === 'lunge') { mode = 'lunge'; T = p.rec; } else if (d > .55) mode = p.side === m.last.w ? 'win' : 'lose'; }
+      else if (m.phase === 'point' || m.phase === 'over') { const d = m.phase === 'over' ? 9 : m.phT; if (p.st === 'lunge') { mode = 'lunge'; T = p.rec; } else if (d > .55) mode = p.side === m.last.w ? 'win' : 'lose'; vr = m.phase === 'over' ? (p.side === m.last.w ? undefined : 1) : (m.total * 3 + p.id * 5 + c.sty) % 7; }
       else if (p.st === 'dash') { mode = 'dash'; T = p.dash.Tm; } else if (p.st === 'lunge') { mode = 'lunge'; T = p.rec; } else if (p.st === 'swing' && p.stT < .25) mode = 'swing';
       c.root.position.set(p.x + (p.ox || 0), 0, p.z + (p.oz || 0)); c.root.rotation.y = p.dir > 0 ? 0 : Math.PI;
-      c.update(wdt, { mode, vs: p.vx * -p.dir, vf: p.vz * p.dir, now: m.t, ct: p.ct, q: p.q, anim: p.anim, stT: m.phase === 'toss' ? m.phT : p.stT, T, ball: b.vis ? bp : null, x: p.x, z: p.z, dir: p.dir, padel: m.C.padel });
+      if (walk) { const u = m.phT / SWAP + 1, [x, z] = this.lane(p, u), [x1, z1] = this.lane(p, u + .01); c.root.position.set(x, 0, z); c.root.rotation.y = Math.atan2(x1 - x, z1 - z); mode = ''; vs = 0; vf = 12 / SWAP; }
+      c.update(wdt, { mode, vs, vf, now: m.t, ct: p.ct, q: p.q, anim: p.anim, stT: m.phase === 'toss' ? m.phT : p.stT, T, ball: b.vis ? bp : null, x: p.x, z: p.z, dir: p.dir, padel: m.C.padel, sport: m.C.drag ? 'bad' : '', vr, dance: this.dance, roll: p.roll, bt: sbt, hop: m.phase === 'rally' && b.side !== p.side ? m.t - b.t0 : 9 });
       // pisadas, derrapes, aterrizajes, barrido de raqueta y siluetas
       const v = Math.hypot(p.vx, p.vz), pv = c.pv || (c.pv = [0, 0]), v0 = Math.hypot(...pv), brk = (p.vx - pv[0]) * pv[0] + (p.vz - pv[1]) * pv[1]; c.cd = (c.cd || 0) - dt; const dust = { cesped: 0xcfeaa8, arcilla: 0xf5b284 }[this.court.id] || 0xffffff;
       if (wdt > 0) { if (v0 > 3.4 && brk < -.25 * v0 && c.cd <= 0 && m.phase === 'rally') { c.cd = .35; c.kick(-1.1); Snd.skid(this.court.id); fx.burst(5, { x: p.x + pv[0] * .06, y: .08, z: p.z + pv[1] * .06, t: 'puff', c: dust, s: .26, l: .38, o: .6 }, 1.6); } pv[0] = p.vx; pv[1] = p.vz; }
@@ -261,15 +274,17 @@ const Game = {
       const a = fx.aura[i]; a.visible = !!p.q; if (a.visible) { const k = p.q.c, col = SHOTS[p.q.shot].col; a.position.set(p.x, .03, p.z); a.material.color.set(col); a.material.opacity = .3 + k * .5; a.scale.setScalar(.5 + k * .55 + Math.sin(m.t * 20) * .04 * k); }
       const sp = Math.hypot(p.vx, p.vz); const eff = (p.st === 'dash' && p.dash.kind !== 'jump') || p.st === 'lunge'; if ((m.C.slip || eff) && sp > (eff ? .8 : 2.5) && Math.random() < dt * (eff ? 60 : 22)) fx.p({ x: p.x, y: .1, z: p.z, vx: -p.vx * .1, vy: .5, vz: -p.vz * .1, c: dust, t: 'puff', s: .25, s1: .75, l: .55, o: .5 });
     });
-    if (m.phase === 'serve' && this.intro <= 0) { this.chars[srv.id].hands[1].getWorldPosition(bp); bp.y += .06; fx.ball.visible = true; }
+    if (m.phase === 'serve' && this.intro <= 0) { this.chars[srv.id].hands[1].getWorldPosition(bp); bp.y += m.C.drag ? -.04 : .06; fx.ball.visible = true; const h = bp.y; if (sbt) { bp.y = lerp(.115, h, (1 - 2 * Math.min(sbt, 1 - sbt)) * (1 + 2 * Math.min(sbt, 1 - sbt))); if (sbt > .5 && !(this.sb0 > .5)) { Snd.bounce(3, this.court.id); } } this.sb0 = sbt; this.sbp = bp.clone(); }
+    else if (m.phase === 'toss' && m.phT < .14 && this.sbp) bp.lerpVectors(this.sbp, bp, smooth(0, .14, m.phT)); // de la mano al lanzamiento sin saltos
     fx.sta.forEach(([bg, fg], i) => { const p = this.humans[i], on = p && this.intro <= 0 && m.phase === 'rally' && p.sta < .97; bg.visible = fg.visible = !!on; if (!on) return; const w = .86 * Math.max(.02, p.sta); fg.scale.x = w; fg.center.x = .43 / w; fg.material.color.set(p.tired || p.sta < STA.dash ? 0xff5a4a : p.sta < .5 ? 0xffc53a : 0x52e08a); fg.material.opacity = p.tired ? .55 + Math.sin(m.t * 16) * .45 : 1; bg.position.set(p.x, Math.max(2.45, (this.chars[p.id].top || 0) + .3), p.z); fg.position.copy(bg.position); });
     // anillo de ritmo de cada humano
-    fx.cue.forEach((s, i) => { const p = this.humans[i], ct = p && Save.d.opt.land && this.intro <= 0 && m.phase === 'rally' && b.side !== p.side && (p.st === 'dash' ? p.dash.ct : p.st === 'move' && m.contact(p, p.D.reach + .3)), tt = ct ? ct.t - m.t : 9; if (!(s.visible = tt < .5)) return; const ok = tt < PERFECT; s.position.set(ct.x, ct.y, ct.z); s.scale.setScalar(.42 + tt * 3.6); s.material.color.set(ok ? 0xffe03a : 0xffffff); s.material.opacity = ok ? 1 : .75 - tt; });
+    fx.cue.forEach((s, i) => { const p = this.humans[i], ct = p && Save.d.opt.land && this.intro <= 0 && m.phase === 'rally' && b.side !== p.side && (p.st === 'dash' ? p.dash.ct : p.st === 'move' && m.contact(p, p.D.reach + .3)), far = p && !ct && p.st === 'move' && Save.d.opt.land && this.intro <= 0 && m.findDash(p)?.ct, tt = ct ? ct.t - m.t : 9; if (!(s.visible = tt < .5 || !!far)) return; if (far) { s.position.set(far.x, far.y, far.z); s.scale.setScalar(.62 + Math.sin(m.t * 24) * .07); s.material.color.set(0x3df08a); s.material.opacity = .9; return; } /* verde: andando no se llega, tirándose sí */ const ok = tt < PERFECT; s.position.set(ct.x, ct.y, ct.z); s.scale.setScalar(.42 + tt * 3.6); s.material.color.set(ok ? 0xffe03a : 0xffffff); s.material.opacity = ok ? 1 : .75 - tt; });
     // bola: giro, estiramiento, estela, sombra y marcadores
-    fx.sq = Math.max(0, fx.sq - wdt * 9); if (fx.sq > 0) { fx.ball.quaternion.identity(); fx.ball.scale.set(1.2 + fx.sq * .5, 1.2 - fx.sq * .55, 1.2 + fx.sq * .5); } else { const sp = b.vis ? Math.hypot(b.vx, b.vy, b.vz) : 0, k = live0(m) ? clamp((sp - 8) / 45, 0, .75) : 0; if (k) fx.ball.quaternion.setFromUnitVectors(ZAX, V3(b.vx, b.vy, b.vz).normalize()); fx.ball.scale.set(1.2 - k * .3, 1.2 - k * .3, 1.2 + k * 1.3); }
+    fx.sq = Math.max(0, fx.sq - wdt * 9); if (fx.bad) { const v = m.phase === 'serve' || m.phase === 'toss' ? V3(0, -1, .25 * srv.dir) : V3(b.vx, b.vy, b.vz); if (v.lengthSq() > .3) fx.ball.quaternion.slerp(new THREE.Quaternion().setFromUnitVectors(ZAX, v.normalize()), 1 - Math.exp(-dt * 45)); fx.ball.scale.setScalar(1.25); } // el volante se da la vuelta y va siempre con el corcho por delante
+    else if (fx.sq > 0) { fx.ball.quaternion.identity(); fx.ball.scale.set(1.2 + fx.sq * .5, 1.2 - fx.sq * .55, 1.2 + fx.sq * .5); } else { const sp = b.vis ? Math.hypot(b.vx, b.vy, b.vz) : 0, k = live0(m) ? clamp((sp - 8) / 45, 0, .75) : 0; if (k) fx.ball.quaternion.setFromUnitVectors(ZAX, V3(b.vx, b.vy, b.vz).normalize()); fx.ball.scale.set(1.2 - k * .3, 1.2 - k * .3, 1.2 + k * 1.3); }
     fx.ballM.rotation.x += wdt * 16 * (b.type === 'slice' || b.type === 'drop' ? 1 : -1); const col = new THREE.Color(SHOTS[b.type].col), live = m.phase === 'rally' || m.phase === 'point' || m.phase === 'fault';
     if (live && b.vis) { fx.hist.unshift(bp.clone()); if (fx.hist.length > 20) fx.hist.pop(); } else fx.hist.length = 0;
-    fx.tc.copy(col); fx.tw = .1 + b.force * .15; fx.halo.visible = live && b.vis; fx.halo.position.copy(bp); fx.halo.material.color.copy(col); fx.halo.scale.setScalar(.7 + b.force * .8);
+    fx.tc.copy(col); fx.tw = .1 + b.force * .15; fx.halo.visible = live && b.vis; fx.halo.position.copy(bp); fx.halo.material.color.copy(col); fx.halo.scale.setScalar(.7 + b.force * .8); if (fx.bad) { fx.halo.material.opacity = .5; fx.tw = .05 + b.force * .1; } else fx.halo.material.opacity = 1;
     fx.shadow.visible = fx.ball.visible; fx.shadow.position.set(bp.x, .022, bp.z); const sh = clamp(1.2 - bp.y * .1, .5, 1.2); fx.shadow.scale.setScalar(sh); fx.shadow.material.opacity = .55 * sh;
     const f1 = m.path?.first, inc = m.phase === 'rally' && !b.bn && f1 && !m.path.net && this.humans.some(p => p.side !== b.side); fx.land.visible = !!inc && Save.d.opt.land; if (fx.land.visible) { const k = clamp(1 - (m.t - m.path.t0) / Math.max(.1, f1.t), 0, 1); fx.land.position.set(f1.x, .024, f1.z); fx.land.scale.setScalar(.5 + k * 1.5); fx.land.material.color.copy(col); fx.land.material.opacity = .85 - k * .5; }
   },
@@ -279,13 +294,16 @@ const Game = {
     this.views.forEach((p0, i) => {
       const co = this.split ? [p0] : this.humans.filter(q => q.side === p0.side), p = co.length > 1 ? { ...p0, x: (co[0].x + co[1].x) / 2, z: -p0.dir * Math.max(Math.abs(co[0].z), Math.abs(co[1].z)) } : p0, cam = this.cams[i], s = p.side ? -1 : 1, srv = m.P[m.server]; let P, L, fov = this.split ? 52 : 40, k = 5.5;
       if (this.intro > 0) { const t = 6.4 - this.intro; if (t < 3) { const u = t / 3, a = lerp(-1.1, .15, u * u * (3 - 2 * u)); P = V3(Math.sin(a) * (C.padel ? 14 : 23), lerp(13, 6.5, u), Math.cos(a) * (C.padel ? 15 : 24)); L = V3(0, 1, -3 * u); } else { P = V3(0, 9, C.L + 14); L = V3(0, 1, 0); } fov = 42; k = 99; }
-      else if ((m.phase === 'point' && m.phT > 1.15) || m.phase === 'over') { const w = m.phase === 'over' ? m.P.find(q => q.side === m.winner) : m.P[m.last.by].side === m.last.w ? m.P[m.last.by] : m.P.find(q => q.side === m.last.w), a = Math.sin((m.phase === 'over' ? this.endT : m.phT) * .5) * .35 + .3, D = m.phase === 'over' ? 4.6 : 5; P = V3(w.x + Math.sin(a) * D, 1.7, w.z + Math.cos(a) * D * w.dir); L = V3(w.x, 1.35, w.z); fov = 38; k = this.close ? 6 : 99; this.close = true; }
+      else if (this.swapping()) { const X = C.padel ? 7 : C.drag ? 6.6 : 8.7; P = V3(Math.sin(m.phT * .4) * 1.6, X * .62, s * X * (C.padel ? 1.5 : 1.85)); L = V3(this.split ? s * X * .5 : 0, .9, 0); fov = 44; k = this.wk ? 6 : 99; this.close = true; }
+      else if ((m.phase === 'point' && m.phT > 1.15) || m.phase === 'over') { const w = m.phase === 'over' ? m.P.find(q => q.side === m.winner) : m.P[m.last.by].side === m.last.w ? m.P[m.last.by] : m.P.find(q => q.side === m.last.w), a = Math.sin((m.phase === 'over' ? this.endT : m.phT) * .5) * .35 + .3, D = m.phase === 'over' ? 4.6 : 5; P = V3(w.x + Math.sin(a) * D, 1.7, w.z + Math.cos(a) * D * w.dir); if (P.z * w.dir > -.4) P.y = 3.3; /* al otro lado de la red: por encima, que no lo tape */ L = V3(w.x, 1.35, w.z); fov = 38; k = this.close ? 6 : 99; this.close = true; }
       else {
         const pz = Math.abs(p.z), bx = b.vis ? b.x : 0; if (this.close) { k = 99; if (i === this.views.length - 1) this.close = false; }
-        if (m.phase === 'serve' || m.phase === 'toss') { const mine = srv.side === p.side; P = V3(p.x * .75 + (mine ? 0 : p.x * .1), mine ? 4.4 : 5.4, s * (pz + (mine ? 8.6 : 9.4))); L = V3(mine ? p.x * .1 : p.x * .35, .9, s * -1); k = k > 50 ? k : 4; }
+        if (m.phase === 'serve' || m.phase === 'toss') { const mine = srv.side === p.side; P = V3(p.x * .75 + (mine ? 0 : p.x * .1), mine ? 4.4 : 5.4, s * (pz + (mine ? 8.6 : 9.4) - (C.drag ? 1.4 : 0))); L = V3(mine ? p.x * .1 : p.x * .35, .9, s * -1); k = k > 50 ? k : 4; }
+        else if (C.drag) { P = V3(p.x * .4 + bx * .08, 5.5, s * (C.L + 7 + Math.max(0, pz - 5) * .8)); L = V3(p.x * .22 + bx * .14, 1.25 + clamp((b.y - 4) * .12, 0, .3), s * .2); } // más baja y más cerca, con aire por arriba para los globos
         else { P = V3(p.x * .42 + bx * .1, C.padel ? 7.2 : 7.4, s * (C.L + 9.5 + Math.max(0, pz - C.L + 1.2) * 1.05)); L = V3(p.x * .24 + bx * .16, .2, s * (C.padel ? .6 : 1.2)); }
         if (p.q && p.q.c > .4 && m.phase === 'rally') fov -= 1.2; if (p.run) fov += 1.6;
       }
+      if (i === this.views.length - 1) { const w = this.swapping(); if (this.wk && !w) UI.ready(m, {}); this.wk = w; }
       this.camTo(cam, P, L, fov, dt, cut ? 999 : k); if (this.shake > .003) { cam.position.x += (Math.random() - .5) * this.shake; cam.position.y += (Math.random() - .5) * this.shake; }
     });
   },
@@ -293,32 +311,33 @@ const Game = {
   event(e) { // reacción audiovisual a cada suceso del motor
     const m = this.m, fx = this.fx, p = e.p !== undefined ? m.P[e.p] : null, c = p && this.chars[e.p], at = { x: e.x, y: e.y, z: e.z }; this.cfg.onEvent?.(e, m);
     switch (e.type) {
-      case 'ready': fx.hist.length = 0; this.board(); UI.ready(m, e); break;
+      case 'ready': fx.hist.length = 0; this.board(); if (m.phT < 0) UI.big('CAMBIO DE CAMPO', 'cy', 1.7); else UI.ready(m, e); break;
       case 'toss': Snd.tone(440, .08, { v: .06, to: 660 }); break;
       case 'charge': if (this.mine(p)) Snd.charge(); break;
       case 'hit': {
         const big = e.max || e.perf || e.shot === 'smash', hum = this.mine(p) || !this.humans.length, col = e.perf ? 0xffe03a : SHOTS[e.shot].col, lvl = e.shot === 'smash' ? .85 : e.perf ? (e.dash ? .95 : .75) : e.max ? .6 : e.nice ? .55 : .2 + (e.chg || 0) * .3;
-        Snd.hit(e.shot, e.pow, { perf: e.perf, combo: e.combo, rally: m.rally, vol: hum ? 1 : .7 }); c.kick(1.4 + lvl * 2.2); fx.p({ ...at, t: 'hit', c: 0xffffff, s: .8 + lvl * 1.9, s1: .3, l: .1 + lvl * .06, r: Math.random() * 6 }); if (hum) Input.rumble(p, lvl * .9, .35 + lvl * .6, 50 + lvl * 130);
+        Snd.hit(e.shot, e.pow, { bad: !!m.C.drag, perf: e.perf, combo: e.combo, rally: m.rally, vol: hum ? 1 : .7 }); c.kick(1.4 + lvl * 2.2); fx.p({ ...at, t: 'hit', c: 0xffffff, s: .8 + lvl * 1.9, s1: .3, l: .1 + lvl * .06, r: Math.random() * 6 }); if (hum) Input.rumble(p, lvl * .9, .35 + lvl * .6, 50 + lvl * 130);
         fx.p({ ...at, t: 'ring', c: col, s: .3, s1: big ? 2.6 : 1.3, l: .3, o: .9 }); fx.burst(big ? 16 : 6, { ...at, t: 'dot', c: col, s: big ? .34 : .2, l: .45 }, big ? 6 : 3.5); if (big) fx.p({ ...at, t: 'glow', c: 0xffffff, s: 3, s1: 1, l: .16, add: true });
         this.shake = e.shot === 'smash' || e.perf && e.dash ? .24 : e.perf || e.max ? .14 : 0;
         this.slow = 0; this.slowT = (.015 + lvl * .1) * (hum || big ? 1 : .5); // parada de impacto: el mundo se detiene un instante, más cuanto más fuerte
         if (hum) { const v = this.cams[this.split ? this.humans.indexOf(p) : 0]; v.fov -= lvl * 3.2; } if (this.mine(p)) { const t = e.perf ? `Parry!${e.combo > 1 ? ` ×${e.combo}` : ''}` : ''; if (t) UI.fly(p, t, 'pf'); } c.setMood('effort', .5); this.court.excite = Math.max(this.court.excite, Math.min(.45, .04 + m.rally * .02) + (big ? .15 : 0));
-        if (e.nice) Snd.ui('nice'); break;
+        if (e.nice) Snd.ui('nice'); if (e.serve) this.kmh = { v: e.kmh, t: m.t }; break;
       }
       case 'bounce': if (e.n > 3) break; fx.sq = clamp(e.v / 12, .3, .9); Snd.bounce(e.v, this.court.id); fx.p({ x: e.x, y: .03, z: e.z, t: 'puff', c: { cesped: 0xcdeea0, arcilla: 0xf5b284, interior: 0xb6fff8, exterior: 0xffffff, padel: 0xffeccb }[this.court.id], s: .3, s1: 1.1, l: .35, o: .7 }); if (this.court.id !== 'interior') fx.burst(e.n === 1 ? 6 : 3, { x: e.x, y: .06, z: e.z, t: 'puff', c: { cesped: 0x7fc85a, arcilla: 0xe88a55, exterior: 0xe8f4ff, padel: 0xffe2b0 }[this.court.id], s: .14, l: .4, g: 6, vy: 1.2 }, 1.5); break;
       case 'wall': Snd.wall(e.glass); if (m.C.padel) fx.p({ ...at, t: 'ring', c: 0xffffff, s: .2, s1: 1.3, l: .3, o: .7 }); break;
       case 'net': Snd.net(); this.court.hitNet(e.x, e.y); break;
       case 'cord': Snd.net(); this.court.hitNet(e.x); break;
       case 'dash': Snd.whoosh(); if (e.kind !== 'jump') Snd.skid(this.court.id); c.kick(-1.2); Input.rumble(p, .25, .5, 90); fx.burst(7, { x: p.x, y: .08, z: p.z, t: 'puff', c: { cesped: 0xcfeaa8, arcilla: 0xf5b284 }[this.court.id] || 0xffffff, s: .28, l: .4, o: .7 }, 2.2); break;
+      case 'roll': Snd.noise(.22, { f: 700, to: 300, v: .16 }); fx.burst(5, { x: p.x, y: .08, z: p.z, t: 'puff', c: 0xffffff, s: .24, l: .4, o: .6 }, 1.8); break;
       case 'tired': if (this.mine(p)) Snd.tired(); break;
       case 'counter': fx.p({ ...at, t: 'ring', c: 0x36f0ff, s: .3, s1: 2.2, l: .35 }); Input.rumble(p, .5, .8, 130); break;
       case 'knock': fx.burst(8, { x: p.x, y: .15, z: p.z, t: 'puff', c: 0xffffff, s: .3, l: .45 }, 3); this.shake = .15 * e.k; break;
       case 'retoss': UI.toast('Otra vez…'); break;
       case 'let': UI.big('NET', 'cy', 1); break;
-      case 'fault': UI.big('¡FALTA!', 'rd', 1); Snd.ui('bad'); break;
+      case 'fault': this.court.ump?.call('fault'); UI.big('¡FALTA!', 'rd', 1); Snd.ui('bad'); break;
       case 'point': {
-        const h = this.humans, good = !h.length || h.some(q => q.side === e.w), txt = { ace: '¡ACE!', double: '¡DOBLE FALTA!', out: '¡FUERA!', net: '¡A LA RED!', winner: '¡PUNTO!' }[e.why]; UI.big(txt, good ? 'yl' : 'bl', 1.05); if (e.why === 'winner' || e.why === 'ace') { this.slow = .35; this.slowT = .4; }
-        this.court.excite = 1; good ? Snd.cheer(e.game ? 1.8 : 1) : (Snd.aww(), Snd.cheer(.6)); m.P.forEach((q, i) => this.chars[i].setMood(q.side === e.w ? 'happy' : 'sad', 3)); this.board(); break;
+        const h = this.humans, good = !h.length || h.some(q => q.side === e.w), txt = { ace: '¡ACE!', double: '¡DOBLE FALTA!', fault: '¡FALTA DE SAQUE!', out: '¡FUERA!', net: '¡A LA RED!', winner: '¡PUNTO!' }[e.why]; UI.big(txt, good ? 'yl' : 'bl', 1.05); if (e.why === 'winner' || e.why === 'ace') { this.slow = .35; this.slowT = .4; }
+        this.court.ump?.call(e.why === 'out' ? 'out' : e.why === 'double' || e.why === 'fault' ? 'fault' : 'in', .9, e.w ^ m.ends); this.court.excite = 1; good ? Snd.cheer(e.game ? 1.8 : 1) : (Snd.aww(), Snd.cheer(.6)); m.P.forEach((q, i) => this.chars[i].setMood(q.side === e.w ? 'happy' : 'sad', 3)); this.board(); if (e.game) this.newDance(); else this.dance = null; break;
       }
       case 'over': this.ended = true; this.endT = 0; this.close = false; Snd.play('win'); Snd.cheer(3); this.court.excite = 1.4; { const w = m.P.find(q => q.side === e.w); fx.confetti(w.x, w.z); setTimeout(() => this.m === m && fx.confetti(w.x, w.z), 1300); UI.big(this.humans.some(q => q.side === e.w) || !this.humans.length ? '¡VICTORIA!' : 'FIN DEL PARTIDO', 'yl', 3); } break;
     }

@@ -1,0 +1,9 @@
+assets/bailes.js sale de la CMU Graphics Lab Motion Capture Database, http://mocap.cs.cmu.edu
+"This data is free for use in research and commercial projects worldwide."
+The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
+
+Conversion a BVH: B. Hahne (cgspeed), sin restricciones adicionales. Copia usada: https://github.com/una-dinosauria/cmu-mocap
+
+Cambios: se han elegido tramos de 19 capturas (macarena, baile del pollito, baile ruso, moonwalk, paso egipcio, cabbage patch, twist,
+charleston, breakdance, salsa, lambada, danza india...), cerrados en bucle, sin desplazamiento, reducidos a 30 imagenes por segundo
+y convertidos a giros por articulacion.

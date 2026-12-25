@@ -23,7 +23,8 @@ const Snd = {
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + atk); g.gain.exponentialRampToValueAtTime(.0008, t + d); s.connect(b).connect(g).connect(bus || this.sfx); s.start(t, Math.random()); s.stop(t + d + .02);
   },
   // golpe por capas: chasquido de cuerdas + cuerpo + grave según potencia. El tono sube con el peloteo y los perfectos encadenan notas
-  hit(shot, pow = .7, { perf, combo = 0, rally = 0, vol = 1 } = {}) {
+  hit(shot, pow = .7, { perf, combo = 0, rally = 0, vol = 1, bad } = {}) {
+    if (bad) { const v = clamp(pow, .3, 1.3) * vol; this.noise(.012, { f: 5200, v: .5 * v, type: 'highpass' }); this.tone(shot === 'smash' ? 620 : 880, .05, { type: 'triangle', v: .42 * v, to: 300 }); this.tone(240, .06, { v: .3 * v, to: 110 }); if (shot === 'smash') { this.noise(.22, { f: 2600, to: 700, v: .22 * v }); this.tone(120, .16, { v: .4 * v, to: 50 }); } if (perf && !this.sample('parry', .7 * vol)) this.tone(1319, .25, { type: 'triangle', v: .15 }); return; } // el volante suena seco: corcho contra cuerda
     const p = clamp(pow, .3, 1.4), k = (1 + Math.min(rally, 14) * .018), f = k * ({ top: 330, slice: 470, flat: 280, lob: 300, drop: 560, smash: 230 }[shot] || 300), v = p * vol;
     this.noise(.02, { f: 4200, v: .5 * v, type: 'highpass' }); this.noise(.06 + p * .03, { f: shot === 'slice' ? 3400 : 1700, v: .42 * v, q: .8 });
     this.tone(f * 2, .08 + p * .05, { type: 'triangle', v: .36 * v, to: f * .6 }); this.tone(190 * k, .13 + p * .06, { v: .42 * v, to: 58 }); this.tone(f * 3.1, .16, { v: .035 * v });
@@ -33,7 +34,7 @@ const Snd = {
   full() { this.tone(1568, .1, { type: 'triangle', v: .14 }); this.tone(2349, .22, { type: 'triangle', v: .13, at: .05 }); },
   step(k) { this.noise(.035, { f: 420 + Math.random() * 260, v: .07 * k }); }, // pisada
   skid(id) { id === 'cesped' || id === 'arcilla' ? this.noise(.24, { f: 1300, to: 500, v: .16 }) : this.tone(1500 + Math.random() * 500, .09, { type: 'triangle', v: .05, to: 2500 }); },
-  bounce(v = 6, id) { const k = clamp(v / 9, .2, 1); this.tone(id === 'interior' ? 210 : id === 'cesped' ? 130 : 170, .08, { v: .2 * k, to: 80 }); this.noise(.05, { f: id === 'arcilla' ? 900 : 1500, v: .16 * k }); },
+  bounce(v = 6, id) { if (id === 'badminton') return this.tone(520, .05, { v: .1, to: 240 }); const k = clamp(v / 9, .2, 1); this.tone(id === 'interior' ? 210 : id === 'cesped' ? 130 : 170, .08, { v: .2 * k, to: 80 }); this.noise(.05, { f: id === 'arcilla' ? 900 : 1500, v: .16 * k }); },
   wall(glass) { glass ? (this.tone(900, .1, { v: .1, type: 'triangle', to: 500 }), this.tone(180, .12, { v: .22, to: 90 })) : this.noise(.25, { f: 3000, v: .22, q: 3 }); },
   net() { this.noise(.18, { f: 700, v: .3 }); },
   ui(k) { const f = { move: ['move', .3], ok: ['ok', .5], tick: ['ok', .5], back: ['ok', .5] }[k]; if (f && this.sample(...f)) return; const T = { move: [[660, .05]], ok: [[784, .07], [1175, .12]], back: [[587, .07], [392, .1]], start: [[523, .09], [659, .09], [784, .09], [1047, .3]], bad: [[196, .14]], star: [[1319, .07], [1760, .15]], nice: [[988, .07], [1319, .07], [1976, .18]], tick: [[880, .04]] }[k]; let t = 0; for (const [f, d] of T || []) { this.tone(f, d + .06, { type: 'triangle', v: .16, at: t }); this.tone(f * 2, d, { v: .04, at: t }); t += d * .8; } },

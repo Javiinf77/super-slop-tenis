@@ -6,5 +6,6 @@ Pulgarin-Giraldo J.D., Alvarez-Meza A.M., Melo-Betancourt L.G., Ramos-Bermudez S
 "A Similarity Indicator for Differentiating Kinematic Performance Between Qualified Tennis Players". LNCS 10125, pp. 309-317, 2017.
 https://doi.org/10.1007/978-3-319-52277-7_38
 
-Cambios: se han elegido ocho capturas (derecha, reves, voleas, saque y remate de tres jugadores), promediado los golpes mas
+Cambios: se han elegido 18 capturas (derecha, reves, voleas, saque y remate de varios jugadores; los golpes altos del
+badminton salen de tres de los remates), promediado los golpes mas
 parecidos entre si, girado hacia la red, reducido a 50 imagenes por segundo y convertido a giros por articulacion.

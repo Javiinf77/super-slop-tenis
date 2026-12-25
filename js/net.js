@@ -4,9 +4,9 @@
 // pulsaciones (por eso responde al instante) y, cuando llega el estado bueno, vuelve a él y repite lo que aún no estaba confirmado.
 if (typeof module !== 'undefined') Object.assign(globalThis, require('./core.js'));
 
-const NET_M = ['n', 't', 'phT', 'phase', 'deuce', 'serving', 'rally', 'maxRally', 'srvNo', 'server', 'total', 'pts', 'games', 'sets', 'log', 'tb', 'seed', 'last', 'winner', 'target'];
-const NET_P = ['x', 'z', 'vx', 'vz', 'st', 'stT', 'rec', 'q', 'ct', 'sta', 'tired', 'run', 'human', 'ai', 'stat', 'dash', 'anim', 'lastNet', 'buf', 'dbuf', 'combo'];
-const NET_EV = new Set(['hit', 'bounce', 'wall', 'net', 'cord', 'dash', 'charge', 'toss', 'tired', 'counter', 'knock']); // lo que el invitado enseña sin esperar; puntos y faltas, solo confirmados
+const NET_M = ['n', 't', 'phT', 'phase', 'deuce', 'serving', 'rally', 'maxRally', 'srvNo', 'server', 'total', 'pts', 'games', 'sets', 'log', 'tb', 'seed', 'last', 'winner', 'target', 'rt', 'ends'];
+const NET_P = ['x', 'z', 'vx', 'vz', 'st', 'stT', 'rec', 'q', 'ct', 'sta', 'tired', 'run', 'human', 'ai', 'stat', 'dash', 'anim', 'lastNet', 'buf', 'dbuf', 'combo', 'roll'];
+const NET_EV = new Set(['hit', 'bounce', 'wall', 'net', 'cord', 'dash', 'charge', 'toss', 'tired', 'counter', 'knock', 'roll']); // lo que el invitado enseña sin esperar; puntos y faltas, solo confirmados
 const netRound = (k, v) => typeof v === 'number' && !Number.isInteger(v) ? Math.round(v * 1e6) / 1e6 : v;
 
 // ---------- Lado del anfitrión ----------
@@ -72,7 +72,7 @@ class GuestSync {
 // ---------- Sala ----------
 // Los navegadores hablan directamente entre ellos (WebRTC); el servidor público de PeerJS solo los presenta a partir del código.
 const WEB = 'https://javiinf77.github.io/super-slop-tenis/'; // donde lo sube publicar.bat; con #CÓDIGO detrás se entra directo a esa sala
-const NET_V = 1, NET_ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const NET_V = 2, NET_ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const Net = {
   role: null, P: [], conns: new Map(), id: 0, code: '', seq: 0, gid: 0, sync: null, ms: 0,
   get host() { return this.role === 'host'; },
@@ -156,7 +156,7 @@ const Net = {
     Game.acc += dt; let n = 0;
     while (Game.acc >= DT && n < 12) {
       Game.acc -= DT; const I = S.inputs(Game.net.me, n ? { ...mine, btn: null, dash: false } : mine); n++;
-      if (m.phase === 'point' && m.phT > 1.3 && Object.values(I).some(i => i.btn || i.dash)) m.phT = Math.max(m.phT, 2.85); m.update(DT, I);
+      if (m.phase === 'point' && m.phT > 1.3 && Object.values(I).some(i => i.btn || i.dash)) m.phT = 99; m.update(DT, I);
       const E = m.ev; m.ev = []; for (const e of E) { S.log(e); emit(e); }
     }
     this.tx += dt; if (this.tx > .03) { this.tx = 0; this.send({ t: 's', g: this.gid, ...S.state() }); } return n > 0;
