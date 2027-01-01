@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Super Slop Tenis Spin</title>
+<link rel="stylesheet" href="comun/slop.css"><link rel="stylesheet" href="css/juego.css"></head>
+<body>
+<canvas id="lienzo"></canvas>
+<div id="hud" hidden><div id="marcador"></div><div id="rotulo" hidden></div><div id="guia" hidden></div><div id="clase" hidden></div></div>
+<div id="menu" hidden></div>
+<div id="carga">Cargando</div>
+<script src="comun/slop.js"></script><script src="lib/three.js"></script><script src="datos/ajustes.js"></script><script src="datos/otros.js"></script>
+<script src="js/telas.js"></script><script src="js/otros.js"></script><script src="js/carga.js"></script><script src="js/fisica.js"></script><script src="js/ia.js"></script><script src="js/motor.js"></script><script src="js/cuerpo.js"></script><script src="js/estadio.js"></script><script src="js/escena.js"></script><script src="js/mandos.js"></script><script src="js/escuela.js"></script><script src="js/sonido.js"></script><script src="js/barra.js"></script><script src="lib/peerjs.js"></script><script src="js/red.js"></script><script src="js/juego.js"></script><script src="js/menu.js"></script>
+<script>
+(async () => {
+  try { Juego.E = new Escena(document.getElementById('lienzo')); } catch { document.getElementById('carga').textContent = 'Este navegador no puede mostrar gráficos 3D (WebGL).'; return; }
+  Juego.tam(); addEventListener('resize', () => Juego.tam()); Menu.pon();
+  const bucle = t => { requestAnimationFrame(bucle); Menu.cuadro(); if (!Menu.tapa || Red.va) Juego.cuadro(t); else Juego.t0 = t; }; requestAnimationFrame(bucle);
+  Menu.inicio(); Menu.enlace();
+})();
+</script>
+</body></html>

@@ -1,0 +1,30 @@
+/* ===== SLOP: el estilo común de todos los juegos. Cada juego lo enlaza con ../comun/slop.css =====
+   Reglas: fondo negro, letra blanca ancha y cursiva en títulos y botones, cortes en diagonal, y oro = lo que está seleccionado (nada más es de oro).
+   El ratón también selecciona: al pasar por encima, el juego le da el foco al botón. Así nunca hay dos cosas en oro.
+   Todo empieza por s- para no chocar con lo de cada juego. --s es la unidad: 1/90 del ancho o 1/51 del alto, lo que sea menor. */
+@font-face { font-family: Archivo; src: url(fuentes/archivo.woff2) format('woff2'); font-weight: 400 900; font-stretch: 100% 125%; font-style: normal; }
+@font-face { font-family: Archivo; src: url(fuentes/archivo-cursiva.woff2) format('woff2'); font-weight: 400 900; font-stretch: 100% 125%; font-style: italic; }
+:root {
+  --s: clamp(9px, min(1.1vw, 1.95vh), 26px);
+  --s-negro: #08090c; --s-panel: #14161c; --s-alza: #242833; --s-raya: #363c4a; --s-blanco: #f3f1ea; --s-gris: #a3a9b8; --s-oro: #ffc21a; --s-rojo: #e8382c; --s-azul: #2a7be0;
+  --s-letra: Archivo, 'Arial Black', system-ui, sans-serif; --s-corte: calc(var(--s) * .9);
+}
+/* títulos: anchos, en cursiva, sin adornos */
+.s-t { font: italic 900 calc(var(--s) * 3.4)/.95 var(--s-letra); font-stretch: 125%; letter-spacing: -.02em; color: var(--s-blanco); margin: 0; text-wrap: balance; }
+.s-logo { width: max-content; font-size: calc(var(--s) * 7.6); text-transform: uppercase; } .s-logo small { display: block; font-size: .34em; letter-spacing: 0; margin-bottom: .25em; color: var(--s-gris); }
+/* panel negro con el borde derecho en diagonal: el menú de inicio de cada juego, con el juego detrás */
+.s-lado { position: absolute; inset: 0 auto 0 0; width: calc(var(--s) * 50); max-width: 100%; padding: calc(var(--s) * 5) calc(var(--s) * 12) calc(var(--s) * 5) calc(var(--s) * 5); display: flex; flex-direction: column; justify-content: space-between; gap: calc(var(--s) * 3); background: var(--s-negro); clip-path: polygon(0 0, 100% 0, calc(100% - 14.05vh) 100%, 0 100%); }
+.s-lista { display: grid; gap: calc(var(--s) * .3); justify-items: start; margin-left: calc(var(--s) * -1.4); }
+/* botones: el que tiene el foco se pone de oro. s-pri: la acción principal de la pantalla */
+.s-b { font: italic 800 calc(var(--s) * 1.8)/1.1 var(--s-letra); font-stretch: 118%; color: var(--s-blanco); background: var(--s-alza); border: 0; padding: calc(var(--s) * .85) calc(var(--s) * 2.2); cursor: pointer; white-space: nowrap; text-decoration: none; display: inline-block; clip-path: polygon(var(--s-corte) 0, 100% 0, calc(100% - var(--s-corte)) 100%, 0 100%); transition: background-color .12s, color .12s; }
+.s-pri { background: var(--s-blanco); color: var(--s-negro); } .s-lista .s-b { font-size: calc(var(--s) * 2.7); background: none; color: var(--s-blanco); padding: calc(var(--s) * .7) calc(var(--s) * 2.6) calc(var(--s) * .7) calc(var(--s) * 1.4); }
+.s-b:focus, .s-lista .s-b:focus { background: var(--s-oro); color: var(--s-negro); outline: 0; } .s-b:active { transform: translateY(1px); } .s-b:disabled { opacity: .4; cursor: default; }
+/* elegir una entre varias: la elegida, en blanco; el foco, en oro */
+.s-seg { display: flex; background: var(--s-alza); clip-path: polygon(var(--s-corte) 0, 100% 0, calc(100% - var(--s-corte)) 100%, 0 100%); } .s-seg button { font: 600 calc(var(--s) * 1.5)/1.1 var(--s-letra); color: var(--s-blanco); background: none; border: 0; padding: calc(var(--s) * .95) calc(var(--s) * 1.4); cursor: pointer; white-space: nowrap; }
+.s-seg [aria-pressed=true] { background: var(--s-blanco); color: var(--s-negro); } .s-seg button:focus { background: var(--s-oro); color: var(--s-negro); outline: 0; } .s-seg [aria-pressed=true]:focus { box-shadow: inset 0 calc(var(--s) * -.4) 0 var(--s-negro); }
+/* pantallas enteras: cabecera con el título y «Volver», y el contenido debajo */
+.s-hoja { position: absolute; inset: 0; overflow: auto; scrollbar-color: var(--s-raya) transparent; background: var(--s-negro); color: var(--s-blanco); font: 500 calc(var(--s) * 1.6)/1.35 var(--s-letra); padding: calc(var(--s) * 3) calc(var(--s) * 5); display: grid; grid-template-rows: auto minmax(0, 1fr); gap: calc(var(--s) * 2.4); } .s-hoja p { max-width: 65ch; margin: 0; }
+.s-cab { display: flex; justify-content: space-between; align-items: center; gap: calc(var(--s) * 2); } .s-nav { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(var(--s) * .8); }
+.s-tecla { font: 600 1em/1.2 var(--s-letra); background: var(--s-alza); color: var(--s-blanco); padding: .1em .6em; white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { [class^=s-], [class*=' s-'] { transition: none !important; animation: none !important; } }
+.s-hoja input[type=range] { width: 100%; height: calc(var(--s) * 2.4); accent-color: var(--s-blanco); } .s-hoja input[type=range]:focus { accent-color: var(--s-oro); outline: calc(var(--s) * .2) solid var(--s-oro); outline-offset: calc(var(--s) * .4); }
