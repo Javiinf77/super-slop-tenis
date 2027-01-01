@@ -25,7 +25,7 @@ const Slop = {
     const calla = v => { if (!v.ctrlKey && !v.altKey && !/^F\d/.test(v.key)) { v.preventDefault(); v.stopImmediatePropagation(); } };
     document.addEventListener('load', suma, true); addEventListener('keydown', calla, true); pon(.04);
     this.fin = () => { this.fin = null; clearTimeout(tope); document.removeEventListener('load', suma, true); try { if (van) localStorage.setItem(K, van); } catch { } setTimeout(() => { pon(1); setTimeout(() => { removeEventListener('keydown', calla, true); e.classList.add('s-fuera'); setTimeout(() => e.remove(), 600); }, 260); }, Math.max(0, 1100 - performance.now())); };
-    const tope = setTimeout(() => this.fin?.(), 25000); // pase lo que pase, se quita
+    const tope = setTimeout(() => this.fin?.(), 45000); // pase lo que pase, se quita
   },
   listo() { this.fin?.(); },
 };
