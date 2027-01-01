@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Super Slop Tenis Spin</title>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Super Slop Tenis</title>
 <link rel="stylesheet" href="comun/slop.css"><link rel="stylesheet" href="css/juego.css"></head>
 <body>
 <canvas id="lienzo"></canvas>
@@ -13,7 +13,7 @@
   try { Juego.E = new Escena(document.getElementById('lienzo')); } catch { document.getElementById('carga').textContent = 'Este navegador no puede mostrar gráficos 3D (WebGL).'; return; }
   Juego.tam(); addEventListener('resize', () => Juego.tam()); Menu.pon();
   const bucle = t => { requestAnimationFrame(bucle); Menu.cuadro(); if (!Menu.tapa || Red.va) Juego.cuadro(t); else Juego.t0 = t; }; requestAnimationFrame(bucle);
-  Menu.inicio(); Menu.enlace();
+  Menu.inicio(); Menu.enlace(); Slop.cuentas(() => { if (Menu.pant === 'opciones') Menu.repinta(); });
 })();
 </script>
 </body></html>
