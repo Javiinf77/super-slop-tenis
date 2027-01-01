@@ -28,5 +28,15 @@
 .s-hoja { position: absolute; inset: 0; overflow: auto; scrollbar-color: var(--s-raya) transparent; background: var(--s-negro); color: var(--s-blanco); font: 500 calc(var(--s) * 1.6)/1.35 var(--s-letra); padding: calc(var(--s) * 3) calc(var(--s) * 5); display: grid; grid-template-rows: auto minmax(0, 1fr); gap: calc(var(--s) * 2.4); } .s-hoja p { max-width: 65ch; margin: 0; }
 .s-cab { display: flex; justify-content: space-between; align-items: center; gap: calc(var(--s) * 2); } .s-nav { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(var(--s) * .8); }
 .s-tecla { font: 600 1em/1.2 var(--s-letra); background: var(--s-alza); color: var(--s-blanco); padding: .1em .6em; white-space: nowrap; }
+/* pantalla de carga (Slop.carga): un color por juego, silueta blanca con la sombra pegada, letrero y barra. Las siluetas son hojas de 6 x 4 fotogramas; solo se mueven con transform, para que no se paren mientras carga */
+.s-carga { position: fixed; inset: 0; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--s-carga); overflow: hidden; clip-path: polygon(0 0, 130% 0, 100% 100%, 0 100%); transition: clip-path .5s cubic-bezier(.7, 0, .3, 1); cursor: progress; }
+.s-carga.s-fuera { clip-path: polygon(0 0, 0 0, -30% 100%, 0 100%); pointer-events: none; }
+.s-street { --s-carga: #ffc21a; } .s-padel { --s-carga: #2a7be0; } .s-tenis { --s-carga: #2f9e44; }
+.s-sil { width: calc(var(--s) * 30); aspect-ratio: 1; overflow: hidden; margin-top: calc(var(--s) * -2); }
+.s-sil div { width: 100%; height: 400%; animation: s-filas 1.2s steps(4) infinite; } .s-sil i { display: block; width: 600%; height: 100%; background: 0 0/100% 100% no-repeat; animation: s-columnas .3s steps(6) infinite; }
+@keyframes s-filas { to { transform: translateY(-100%); } } @keyframes s-columnas { to { transform: translateX(-100%); } }
+.s-carga p { font: italic 900 calc(var(--s) * 3)/1 var(--s-letra); font-stretch: 125%; letter-spacing: -.02em; color: #fff; -webkit-text-stroke: calc(var(--s) * .5) var(--s-negro); paint-order: stroke fill; margin: 0 0 calc(var(--s) * 1.2); }
+.s-carga b { font-weight: inherit; animation: s-puntos 1.2s steps(1) infinite; } .s-carga b:nth-of-type(2) { animation-delay: .3s; } .s-carga b:nth-of-type(3) { animation-delay: .6s; } @keyframes s-puntos { 0% { opacity: 1; } 75% { opacity: 0; } }
+.s-barra { width: calc(var(--s) * 30); height: calc(var(--s) * 1.1); background: var(--s-negro); clip-path: polygon(calc(var(--s) * .5) 0, 100% 0, calc(100% - var(--s) * .5) 100%, 0 100%); } .s-barra i { display: block; height: 100%; background: #2b86ff; transform: scaleX(0); transform-origin: 0 0; transition: transform .5s ease-out; }
 @media (prefers-reduced-motion: reduce) { [class^=s-], [class*=' s-'] { transition: none !important; animation: none !important; } }
 .s-hoja input[type=range] { width: 100%; height: calc(var(--s) * 2.4); accent-color: var(--s-blanco); } .s-hoja input[type=range]:focus { accent-color: var(--s-oro); outline: calc(var(--s) * .2) solid var(--s-oro); outline-offset: calc(var(--s) * .4); }
