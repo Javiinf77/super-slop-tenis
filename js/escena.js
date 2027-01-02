@@ -15,7 +15,7 @@ class Escena {
   tam(w, h, cal = 1) { this.r.setPixelRatio(Math.min(devicePixelRatio || 1, 2) * cal); this.r.setSize(w, h, false); this.c.aspect = w / h; this.c.updateProjectionMatrix(); }
   async estadio(e) {
     const n = await G.Estadio.crea(e); if (this.es) this.es.fuera(); this.es = n; this.e.add(n.grupo); const d = n.sol, f = (e.I / .8) ** 2.2; this.sol.position.copy(d).multiplyScalar(45); this.sol.color.setRGB(...e.luz.map(S)); this.sol.intensity = 3 * f; this.contra.color.copy(this.sol.color); this.contra.position.set(-d.x, 0, -d.z); this.contra.intensity = 3 * f * e.contra * Math.hypot(d.x, d.z);
-    this.amb.color.setRGB(S(e.amb[0]) * S(.945), S(e.amb[1]) * S(.914), S(e.amb[2])); this.amb.groundColor.copy(this.amb.color).multiplyScalar(.6); this.amb.intensity = 1.5; for (const m of this.marcas) m.visible = false; return n;
+    this.amb.color.setRGB(S(e.amb[0]) * S(.945), S(e.amb[1]) * S(.914), S(e.amb[2])); this.amb.groundColor.copy(this.amb.color).multiplyScalar(.6); this.amb.intensity = 1.5; for (const m of this.marcas) m.visible = false; G.Luz.pon({ dir: d, luz: e.luz, I: e.I, contra: e.contra, amb: e.amb, id: e.id }); return n;
   }
   async jugador(i, d, J) { const c = await G.Cuerpo.crea(d, J, this.es?.uP); if (this.jug[i]) this.jug[i].fuera(); this.jug[i] = c; this.e.add(c.grupo); return c; }
   marca(x, z, v) { if (this.es?.e.sup !== 'arcilla') return; const m = this.marcas[this.nm++ % this.marcas.length]; m.visible = true; m.position.x = z; m.position.z = x; m.scale.set(.045, 1, .045 + Math.min(.05, v || 0)); m.material.opacity = .5; }

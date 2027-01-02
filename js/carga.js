@@ -4,7 +4,7 @@ const Carga = {
   h: {}, s(u) { return this.h[u] ??= new Promise((ok, no) => { const e = document.createElement('script'); e.src = u; e.onload = () => { e.remove(); ok(); }; e.onerror = () => { delete this.h[u]; e.remove(); no(new Error('No se pudo cargar ' + u)); }; document.head.append(e); }); },
   anim(sx) { return this.s('datos/anim_' + sx + '.js'); },
   // malla de un vestuario; tras usarla se suelta la memoria
-  async jugador(id) { const mo = Otros.modelo(id); if (mo) return this.otro(id, mo); const u = 'datos/jugadores/' + id + '.js'; await this.s(u); return JUG[id]; },
+  async jugador(id) { const mo = Otros.modelo(id); if (mo) return this.otro(id, mo); const u = 'datos/jugadores/' + id + '.js'; await this.s(u); JUG[id].id = id; return JUG[id]; },
   // en la web cada juego tiene su sitio, todos en el mismo dominio; en el ordenador, su carpeta
   web: location.protocol !== 'file:', fuera(r) { return '../' + (this.web ? r.replace(/^SuperSlop(Street|Tenis)(?=\/)/, (_, j) => 'super-slop-' + (j === 'Street' ? 'street' : 'padel')) : r); },
   de: sg => Carga.fuera(AJ.rutas[sg]) + '/', // carpeta de una saga en los otros juegos: sus modelos y caras no se repiten aquí
