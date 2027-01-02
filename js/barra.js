@@ -10,7 +10,7 @@ class Barra {
   nada() { this.fin = 0; this.off = 0; this.u = null; this.sol = false; this.d.hidden = true; this.z = ''; }
   // un golpe nuevo: barra limpia
   limpia() { this.fin = 0; this.off = 0; this.u = null; this.sol = false; this.d.classList.remove('si', 'casi', 'no', 'va'); }
-  zonas(e) { // franja justa y franja buena; con riesgo, la justa se estrecha como en el motor
+  zonas(e) { // franja justa y franja buena. Anchos originales (Settings, RallyTiming): sin riesgo ±.2 y ±.5; con riesgo, justo la mitad, ±.1, y ±.4. El saque usa los del riesgo
     const c = cua(e.T, 0), just = e.saque || e.r ? .1 : .2, bien = e.saque || e.r ? .4 : .5, z = [e.T[0][0], e.T.length, just, c].join(); this.c = c; if (z === this.z) return; this.z = z;
     for (const [o, m] of [[this.b, bien], [this.p, just]]) { const a = this.x(cua(e.T, -m)), b = this.x(cua(e.T, m)); o.style.left = a * 100 + '%'; o.style.width = (b - a) * 100 + '%'; }
   }

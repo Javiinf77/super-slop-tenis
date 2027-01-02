@@ -43,7 +43,7 @@ class Jugador {
   catalogo() { // golpes que este jugador puede usar, ya en su mano y a su tamaño
     const zz = this.zz, e = this.esc, m = this.d.man;
     return this.A.golpes.filter(g => (g.fh || !g.man || g.man === m) && g.h && g.r && g.imp > 20 && (!g.pro || g.pro === this.d.id || !/Nadal|Federer|Djokovic|Roddick|Agassi/.test(g.pro)))
-      .map(g => { const R = raiz(g, g.imp); return { a: g, k: g.k, fh: g.fh, vol: g.vol, ret: g.ret, pas: g.pas, imp: g.imp, hx: g.h[0] * e, hy: g.h[1] * e, hz: g.h[2] * e * zz, rx: R[0], rz: R[1] * zz, tol: zz > 0 ? g.tol : [g.tol[0], g.tol[1], g.tol[2], g.tol[3], g.tol[5], g.tol[4]], pro: g.pro === this.d.id, net: /FollowNet/.test(g.s) }; });
+      .map(g => { const R = raiz(g, g.imp); return { a: g, k: g.k, fh: g.fh, vol: g.vol, ret: g.ret, pas: g.pas, imp: g.imp, hx: g.h[0] * e, hy: g.h[1] * e, hz: g.h[2] * e * zz, rx: R[0], rz: R[1] * zz, tol: zz > 0 ? g.tol : [g.tol[0], g.tol[1], g.tol[2], g.tol[3], g.tol[5], g.tol[4]], pro: g.pro === this.d.id, net: /FollowNet/.test(g.s), perf: /_Perfect/.test(g.s), fue: !!g.vol && g.modo === 'Power', gime: g.gime !== undefined }; });
   }
   catSaque() { const S = this.A.saques, n = this.d.saque, de = this.d.sx === 'h' ? 'Swing_Serve_Style02' : 'Swing_Serve_Default'; return { base: S.find(s => s.s === 'Swing_Serve_' + n) || S.find(s => s.s === 'Swing_Serve_' + n + '_OLD') || S.find(s => s.s === de), red: S.filter(s => /AndVolley/.test(s.s) && (/Style02/.test(s.s) || s.s.endsWith(this.d.id))) }; }
   veloc() { return mez(5.1, 6.6, this.ve) * (1 - .16 * this.can); }
@@ -114,7 +114,7 @@ class Partido {
       for (const g of li[antes ? 1 : 0]) {
         const kk = g.k; if (by - g.hy > g.tol[0] || g.hy - by > g.tol[1]) continue;
         if (kk === 'smash') { if (resto || bt === 'X' || bt === 'Y' || by < 1.9) continue; } else if (antes !== !!g.vol) continue;
-        let co = 0; if (kk === 'slice' || kk === 'flat') { if (kk !== quiere && !(g.vol)) continue; } else if (kk === 'drop') { if (!drop) continue; co -= .5; } else if (kk === 'smash') co += by > 2.35 && k > 0 && P[k][1] < P[k - 1][1] ? (bx > -8 ? -.8 : -.1) : .6; else if (kk === 'mal') co += 1.6; else if (kk === 'dive') co += 1.8; else if (kk === 'truco') co += 1.7; else if (kk === 'tarde') co += .9; else if (kk === 'fatal') { if (!c.r || FQ < g.imp + 8 || bt === 'X' || bt === 'Y') continue; co += .1; }
+        let co = 0; if (kk === 'slice' || kk === 'flat') { if (kk !== quiere && !(g.vol)) continue; } else if (kk === 'drop') { if (!drop) continue; co -= .5; } else if (kk === 'smash') co += by > 2.35 && k > 0 && P[k][1] < P[k - 1][1] ? (bx > -8 ? -.8 : -.1) : .6; else if (kk === 'mal') co += 1.6; else if (kk === 'dive') co += 1.8; else if (kk === 'truco') co += 1.7; else if (kk === 'tarde') co += .9; else if (kk === 'fatal') { if (!c.r || FQ < g.imp * .45 || bt === 'X' || bt === 'Y') continue; co -= 1; } /* Fatality: la primera en el orden original; entra empezada si no da tiempo a toda la carrerilla */ if (g.perf) co += c.r ? -.18 : .5; if (g.fue) co += c.r ? -.3 : .1;
         if (g.ret) { if (!resto) continue; co -= .35; } if (g.net) { if (!j.sube) continue; co -= .6; }
         const ini = FQ >= g.imp, f0 = ini ? 0 : g.imp - FQ; if (!ini && FQ < Math.min(14, g.imp * .4)) continue;
         let rx = g.rx, rz = g.rz; if (!ini) { const r = raiz(g.a, f0); rx -= r[0]; rz -= r[1] * j.zz; }
@@ -122,7 +122,7 @@ class Partido {
         // velocidad media que haría falta: tope por tipo de paso (Reachability: 3 a pasos, 6 corriendo; en la red 4,25 y 4,75)
         const tope = vm * (g.pas === 2 || kk === 'mal' || kk === 'dive' ? 1 : .92); if (v > tope || vr > [3.4, 2.8, 2.2][g.pas] * (kk === 'mal' || kk === 'dive' ? 1.6 : 1)) continue; const x0 = bx - g.hx; if (x0 > -.7 || x0 < -18) continue;
         const D = hyp(x0 - j.x, bz - g.hz - j.z), vt = D / (FQ * DT);
-        co += v * .12 + vr * .14 + e * .05 + (ini ? 0 : f0 / g.imp * .7) + Math.abs(by - (g.vol ? 1.25 : 1.05)) * .45 + (antes ? -.25 : (k - b1) * DT * .55) + (g.pro ? -.12 : 0) + (g.fh ? 0 : .06);
+        co += v * .12 + vr * .14 + e * .05 + (ini ? 0 : f0 / g.imp * (kk === 'fatal' ? .3 : .7)) + Math.abs(by - (g.vol ? 1.25 : 1.05)) * .45 + (antes ? -.25 : (k - b1) * DT * .55) + (g.pro ? -.12 : 0) + (g.fh ? 0 : .06);
         if (g.pas === 0) co += Math.max(0, vt - 2.2) * .3; else { const al = hyp(rx, rz); if (al > .4) { const cs = ((x0 - j.x) * rx + (bz - g.hz - j.z) * rz) / (al * (D || 1)); co += (1 - cs) * .35; } co += g.pas === 1 ? Math.max(0, .8 - vt) * .3 + Math.max(0, vt - 3.6) * .2 : Math.max(0, 2.4 - vt) * .3; }
         if (co < mc) { mc = co; mejor = { g, k, f0, ini: [ix, iz], v: vt, e, co, by, antes }; }
       }
@@ -162,27 +162,29 @@ class Partido {
   disper(P, C, sg, rho, ang) { // punto al azar entre los cuadriláteros originales (perfecto, bueno, dentro, fuera), relativo a su centro
     const c = C.c, u = lim(rho, 0, 3.999), i = u | 0, t = u - i, Q = n => { if (n < 0) return c; const q = C.q[n], a = Math.cos(ang) * .5 + .5, b = Math.sin(ang) * .5 + .5, L = o => [mez(q[0][o], q[2][o], a), mez(q[0][o] + 0, q[1][o], 1)]; const x = mez(q[0][0], q[2][0], a), z0 = mez(q[0][1], q[2][1], a), z1 = mez(q[1][1], q[3][1], a); return [x, mez(z0, z1, b)]; }, A = Q(i - 1), B = Q(i); return [mez(A[0], B[0], t) - c[0], (mez(A[1], B[1], t) - c[1]) * sg];
   }
-  dispara(j, di, cal, pot, m, ap, saque) {
+  // x: {r: riesgo, pf: momento clavado, f: golpe potente, esf: llega forzado}. Clavado nunca se va fuera ni a la red: se queda a un palmo de la línea (regla nuestra; las franjas de momento son las originales, RallyTiming)
+  dispara(j, di, cal, pot, m, ap, saque, x = {}) {
     const D = G.AJ.golpes[di], P = this.B, de = [P[0] * j.s, Math.max(P[1], .12), P[2] * j.s], nom = this.peloteo === 1 && D.ret ? D.ret : D.punt, C = G.AJ.punt[nom], w = lim((-de[0] - C.dv) / (C.df - C.dv), 0, 1), ar = G.AJ.area[D.area || (/Lob/.test(nom) ? 'Lob' : /Drop/.test(nom) ? 'DropShot' : 'TopSpinNormal')], zo = ar[saque || w > .5 ? 0 : 1];
     const lado = Math.min(1, Math.abs(de[2]) / C.dl), sg = de[2] >= 0 ? 1 : -1, cen = C.c[w > .5 ? 0 : 2], lat = C.c[w > .5 ? 1 : 3], U = lado > .5 && lat ? lat : cen; let a;
     const rho = (saque ? this.falta ? [.9, 1.4, 2, 2.6, 3.2] : [1.35, 2.15, 2.8, 3.3, 3.7] : [.8, 1.45, 2.5, 3.1, 3.6])[cal] * Math.sqrt(this.az()), dd = this.disper(P, U, saque ? 1 : sg, rho, this.az() * 6.283);
     if (saque) { const l = this.lado, z = G.AJ.area[saque.r ? 'x1a01f803' : D.n.startsWith('Spin') ? 'xa677be1f' : 'ServeFlatNormal'][0]; a = [z.p[0] + ap[1] * z.s[0] / 2 + dd[0] * (saque.r ? 1 : .8), (z.p[1] - ap[0] * l * z.s[1] / 2 + dd[1] * (saque.r ? 1 : .8)) * l]; }
-    else { const nz = (lat ? lat.c[1] : 0) * lado * sg; a = [zo.p[0] + ap[1] * zo.s[0] / 2 + dd[0] * .8, nz * (1 - Math.abs(ap[0])) - ap[0] * zo.s[1] / 2 * (1 + .3 * pot * (cal < 2)) + dd[1] * .8 + m * .45 * (j.sw?.g?.fh ? -1 : 1) * j.zz * (cal > 1)]; }
-    let red = redY(0) + (cal ? mez(.012, .1, this.az()) : .07); const fr = saque ? [.01, .04, .1, .18, .28][cal] * (this.falta ? .35 : 1) * (saque.r ? 1.5 : 1) : [0, .006, .045, .13, .24][cal] * (di === 3 || di === 7 || di === 11 || di === 15 ? .2 : 1);
-    if (this.az() < fr) { a[0] = mez(1.6, 3.2, this.az()); red = null; pot = 1; }
+    else { const nz = (lat ? lat.c[1] : 0) * lado * sg; a = [zo.p[0] + ap[1] * zo.s[0] / 2 + dd[0] * .8, nz * (1 - Math.abs(ap[0])) - ap[0] * Math.min(zo.s[1] / 2 * (1 + .3 * pot * (cal < 2)), Math.max(3.5, zo.s[1] / 2)) + dd[1] * .8 + m * .45 * (j.sw?.g?.fh ? -1 : 1) * j.zz * (cal > 1)]; }
+    if (x.pf) { const d = (v, L) => v > L ? L - Math.min((v - L) * .6, 1.3) : v; if (saque) { const z = a[1] * this.lado; a = [d(a[0], 6.1), d(-d(z, 3.85), -.25) * -this.lado]; } else a = [d(a[0], 11.5), Math.sign(a[1]) * d(Math.abs(a[1]), 3.8)]; }
+    let red = redY(0) + (cal ? mez(x.pf ? .06 : .012, .1, this.az()) : .07); const fr = saque ? [.01, .04, .1, .18, .28][cal] * (this.falta ? .35 : 1) * (saque.r ? 1.5 : 1) : [0, .006, .045, .13, .24][cal] * (di === 3 || di === 7 || di === 11 || di === 15 ? .2 : 1);
+    if (this.az() < fr && !x.pf) { a[0] = mez(1.6, 3.2, this.az()); red = null; pot = 1; }
     const kmh = saque && D.pt !== 't' ? cv(D.p.t ? D.p.t[0][1] : D.p, 1700) * mez(.84, 1.1, j.sa * .6 + j.po * .4) * mez(.86, 1, pot) * (saque.r ? 1.07 : 1) : undefined;
     let g = F.golpe(D, { de, a: [a[0], 0, a[1]], efecto: 1, potencia: pot, red, zurdo: !!j.d.z, kmh }); if (red === null && g.red > .9) { g = F.golpe(D, { de, a: [Math.max(.3, a[0] - 1.4), 0, a[1]], efecto: 1, potencia: 1, red: null, zurdo: !!j.d.z, kmh }); }
     this.bola = recorrido(g, j.s); this.k = 0; this.vist = 0; this.turno = 1 - j.i; this.golpeador = j.i; this.peloteo++; this.juz = false; this.destino = a; for (const c of this.cpu) c?.golpe(j.i);
-    this.emite('golpe', { i: j.i, def: D.n, cal, m, kmh: g.kmh, pot, saque: !!saque, x: P[0], y: P[1], z: P[2], vol: !!j.sw?.g?.vol, k: j.sw?.g?.k }); this.est[j.i].golpes++; if (cal < 2) this.est[j.i].bien++; if (saque) this.est[j.i].vmax = Math.max(this.est[j.i].vmax, g.kmh);
+    this.emite('golpe', { i: j.i, def: D.n, cal, m, kmh: g.kmh, pot, saque: !!saque, x: P[0], y: P[1], z: P[2], vol: !!j.sw?.g?.vol, k: j.sw?.g?.k, r: x.r ? 1 : 0, f: x.f ? 1 : 0, esf: x.esf ? 1 : 0, pf: x.pf ? 1 : 0 }); this.est[j.i].golpes++; if (cal < 2) this.est[j.i].bien++; if (saque) this.est[j.i].vmax = Math.max(this.est[j.i].vmax, g.kmh);
   }
   golpea(j) {
     const c = j.carga, w = j.sw, g = w.g, dt = w.by - 1.05, vol = g.vol, m = w.m ?? this.tarde(j, vol ? G.AJ.momento.volea : G.AJ.momento.fondo), red = j.x > -7, inc = this.bola.g.kmh, ap = c.ap || j.apunta, ch = w.ch ?? c.h;
-    const am = Math.abs(m), nm = am <= .2 ? 1 : am <= .5 ? mez(1, .72, (am - .2) / .3) : mez(.72, .3, (am - .5) / .5), at = vol || g.k === 'smash' ? j.vo : mez(g.fh ? j.fh : j.bh, this.peloteo === 1 ? j.re : g.fh ? j.fh : j.bh, .6);
+    const am = Math.abs(m), a1 = c.r ? .1 : .2, a2 = c.r ? .4 : .5, nm = am <= a1 ? 1 : am <= a2 ? mez(1, .72, (am - a1) / .3) : mez(.72, .3, (am - a2) / (1 - a2)), at = vol || g.k === 'smash' ? j.vo : mez(g.fh ? j.fh : j.bh, this.peloteo === 1 ? j.re : g.fh ? j.fh : j.bh, .6);
     const col = 1 - lim((w.v - 1.5) / 5, 0, 1) * .42 - Math.max(0, Math.abs(dt) - .35) * .22 - (w.f0 / g.imp) * .3 - ({ mal: .45, dive: .35, truco: .3, tarde: .2 }[g.k] || 0), pre = lim((inc - 95) / 110, 0, 1) * (1 - (this.peloteo === 1 ? j.re : j.rf)) * .28;
-    let n = .4 * nm + .28 * at + .34 * col - pre - .22 * j.can * (1.2 - j.st) + (j.animo - .75) * .1; if (ch < .16) n += .06; if (c.r) n -= am <= .1 ? .02 : am <= .4 ? .1 : .22; const cal = this.calidad(n);
+    let n = .4 * nm + .28 * at + .34 * col - pre - .22 * j.can * (1.2 - j.st) + (j.animo - .75) * .1; if (ch < .16) n += .06; if (c.r && am > .1) n -= am <= .4 ? .1 : .22; const cal = this.calidad(n);
     let di; const b = BOT[c.b]; if (g.k === 'smash') di = j.x > -9 ? 33 : 34; else if (c.b === 'X' && c.r === 1 && !vol) di = 32; else if (vol) di = c.b === 'Y' ? 11 : c.b === 'X' ? (c.r ? 18 : 17) : c.b === 'B' ? 16 : 19; else if (g.k === 'dive' || g.k === 'mal' && cal === 4) di = 35; else di = b + (c.r ? 12 : ch < .16 ? 0 : ch < .6 ? 4 : 8);
     const q = (G.AJ.golpes[di].q || [[.2, 1], [.2, 1], [0, .8], [0, .5], [0, .3]])[cal], pot = lim(mez(q[0], q[1], .12 + .5 * Math.max(ch, c.r ? .5 : 0) + .38 * j.po * (1 - .3 * j.can)), 0, 1);
-    if (c.r) j.can = lim(j.can + .02, 0, 1); this.B = [...this.bola.P[w.k]]; w.dado = true; j.carga = null; j.plan = null; this.dispara(j, di, cal, pot, m, ap); j.ult = { m, cal, t: this.t, r: c.r }; if (j.sube) j.fijo = 'red';
+    if (c.r) j.can = lim(j.can + .02, 0, 1); this.B = [...this.bola.P[w.k]]; w.dado = true; j.carga = null; j.plan = null; this.dispara(j, di, cal, pot, m, ap, null, { r: c.r, pf: am <= a1, f: c.r || ch >= .6, esf: g.gime || g.k === 'mal' || g.k === 'dive' }); j.ult = { m, cal, t: this.t, r: c.r }; if (j.sube) j.fijo = 'red';
   }
   /* ---------- saque ---------- */
   empiezaSaque(j, b, r) {
@@ -195,8 +197,8 @@ class Partido {
     if (c) { if (!w.sol) { c.h = lim((this.t - c.t) / 75, 0, 1); if (!e[c.b]) { w.sol = true; w.m = this.momento(G.AJ.momento.saque[v.s] || G.AJ.momento.saque.Default, q); w.toque = this.t - c.t < 14; this.emite('suelta', { i: j.i, m: w.toque ? 0 : w.m, r: c.r, saque: true, toque: w.toque }); } } if (j.an.f >= v.imp - 14 && !c.ap && w.sol) c.ap = [...j.apunta]; }
     if (j.an.f >= v.imp) {
       const m = w.toque ? 0 : w.m ?? this.tarde(j, G.AJ.momento.saque[v.s] || G.AJ.momento.saque.Default), am = Math.abs(m), b = c.b === 'X' ? 23 : c.b === 'B' ? 20 : 26, nm = am <= .1 ? 1 : am <= .4 ? mez(1, .7, (am - .1) / .3) : mez(.7, .25, (am - .4) / .6), seg = this.falta ? .06 : 0;
-      let n = .5 * nm + .42 * j.sa + .12 + seg - .1 * j.can; if (w.toque) n += .12; if (c.r) n -= .16; const cal = this.calidad(n), di = c.r ? (c.b === 'X' ? 30 : c.b === 'B' ? 29 : 31) : b + (w.toque ? 2 : am < .25 ? 1 : 0), pot = w.toque ? .25 : lim(1 - am * .7, 0, 1) * mez(.7, 1, j.sa);
-      this.B = [imp[0] * j.s, imp[1], imp[2] * j.s]; w.dado = true; this.fase = 'juego'; if (this.falta === 0) this.est[j.i].primT++; this.dispara(j, di, cal, pot, m, c.ap || j.apunta, { r: c.r }); j.ult = { m, cal, t: this.t, r: c.r }; j.carga = null; if (j.sube) j.fijo = 'red';
+      let n = .5 * nm + .42 * j.sa + .12 + seg - .1 * j.can; if (w.toque) n += .12; if (c.r) n -= am <= .1 ? .04 : .16; const cal = this.calidad(n), di = c.r ? (c.b === 'X' ? 30 : c.b === 'B' ? 29 : 31) : b + (w.toque ? 2 : am < .25 ? 1 : 0), pot = w.toque ? .25 : lim(1 - am * .7, 0, 1) * mez(.7, 1, j.sa);
+      this.B = [imp[0] * j.s, imp[1], imp[2] * j.s]; w.dado = true; this.fase = 'juego'; if (this.falta === 0) this.est[j.i].primT++; this.dispara(j, di, cal, pot, m, c.ap || j.apunta, { r: c.r }, { r: c.r, f: c.r, pf: am <= .1 && !w.toque }); j.ult = { m, cal, t: this.t, r: c.r }; j.carga = null; if (j.sube) j.fijo = 'red';
     }
   }
   /* ---------- un paso (1/60 s). E = [{x,y (−1..1, derecha y hacia la red, desde su lado), A,B,X,Y, r 0..2, sube, baja}, …] ---------- */
